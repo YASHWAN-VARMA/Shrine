@@ -242,3 +242,105 @@ export interface LearningRecord {
   milestones: { _id: string; title: string; dayKey: string | null }[];
   statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
 }
+
+export interface CpProblem {
+  _id: string;
+  problemName: string;
+  problemKey: string;
+  platformName: string;
+  difficulty: string | null;
+  difficultyRank: number | null;
+  topics: string[];
+  solvedOn: string;
+  isRevisit: boolean;
+  problemUrl: string | null;
+}
+
+export interface Contest {
+  _id: string;
+  name: string;
+  platformName: string;
+  dayKey: string;
+  rank: number | null;
+  totalParticipants: number | null;
+  problemsSolved: number | null;
+  ratingBefore: number | null;
+  ratingAfter: number | null;
+  ratingDelta: number | null;
+}
+
+export interface CpStats {
+  from: string;
+  to: string;
+  totals: { problems: number; contests: number; activeDays: number };
+  problemsOverTime: { dayKey: string; count: number; cumulative: number }[];
+  byDifficulty: { difficulty: string; count: number; averageRank: number | null }[];
+  byTopic: { topic: string; count: number }[];
+  ratingSeries: {
+    platform: string;
+    platformId: string;
+    points: { dayKey: string; contest: string; rating: number; delta: number | null }[];
+  }[];
+  platformActivity: { platformId: string; platform: string; problems: number; contests: number; bestRank?: number }[];
+}
+
+export interface Programme {
+  _id: string;
+  name: string;
+  slug: string;
+  cycle: string | null;
+  status: string;
+  organisationCount?: number;
+}
+
+export interface Organisation {
+  _id: string;
+  programmeId: string;
+  name: string;
+  slug: string;
+  status: string;
+  technologies: string[];
+  githubOrgUrl: string | null;
+}
+
+export interface Contribution {
+  _id: string;
+  organisationId: string;
+  organisationName: string;
+  programmeName: string | null;
+  kind: string;
+  title: string;
+  url: string | null;
+  dayKey: string;
+  mergedOn: string | null;
+  mentorName: string | null;
+}
+
+export interface OpenSourceStats {
+  from: string;
+  to: string;
+  totals: { total: number; merged: number; opened: number };
+  byKind: { kind: string; count: number }[];
+  byProgramme: { programme: string; count: number }[];
+  byOrganisation: { organisation: string; count: number; merged: number }[];
+  mergedPerDay: { dayKey: string; count: number }[];
+}
+
+export type ProjectStatus = 'ongoing' | 'completed' | 'paused' | 'abandoned' | 'archived';
+
+export interface Project {
+  _id: string;
+  name: string;
+  slug: string;
+  summary: string;
+  description: string | null;
+  repoUrl: string | null;
+  liveUrl: string | null;
+  technologies: string[];
+  startedOn: string | null;
+  completedOn: string | null;
+  status: ProjectStatus;
+  role: string | null;
+  teamSize: number | null;
+  statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
+}
