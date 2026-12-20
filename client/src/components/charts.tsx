@@ -82,11 +82,15 @@ export function LineCard({
   xKey,
   yKey,
   height = 180,
+  domain,
 }: {
   data: Record<string, string | number>[];
   xKey: string;
   yKey: string;
   height?: number;
+  // A rating series is a small band around a large number: drawn from zero it is a flat
+  // line at the top. Pass an explicit domain where the absolute baseline is not the point.
+  domain?: [number | string, number | string];
 }) {
   const { ref, width } = useMeasuredWidth<HTMLDivElement>();
 
@@ -96,9 +100,9 @@ export function LineCard({
         <LineChart width={width} height={height} data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
-          <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
+          <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} domain={domain ?? [0, 'auto']} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Line type="monotone" dataKey={yKey} stroke={ACCENT} strokeWidth={2} dot={false} isAnimationActive={false} />
+          <Line type="monotone" dataKey={yKey} stroke={ACCENT} strokeWidth={2} dot={data.length < 20} isAnimationActive={false} />
         </LineChart>
       ) : null}
     </div>
