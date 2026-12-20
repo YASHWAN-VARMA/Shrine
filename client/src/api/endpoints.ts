@@ -104,6 +104,8 @@ export const skillsApi = {
     api.post<Skill>('/skills', body),
   changeStatus: (id: string, body: { status: SkillStatus; note?: string | null }) =>
     api.post<Skill>('/skills/' + id + '/status', body),
+  setVisibility: (id: string, visibility: Visibility) =>
+    api.patch<Skill>('/skills/' + id, { visibility }),
 };
 
 export const learningApi = {
@@ -151,6 +153,8 @@ export const openSourceApi = {
     dayKey: string;
     url?: string | null;
   }) => api.post<Contribution>('/opensource/contributions', body),
+  setContributionVisibility: (id: string, visibility: Visibility) =>
+    api.patch<Contribution>('/opensource/contributions/' + id, { visibility }),
 };
 
 export const projectsApi = {
@@ -166,6 +170,8 @@ export const projectsApi = {
   }) => api.post<Project>('/projects', body),
   changeStatus: (id: string, status: ProjectStatus) =>
     api.patch<Project>('/projects/' + id, { status }),
+  setVisibility: (id: string, visibility: Visibility) =>
+    api.patch<Project>('/projects/' + id, { visibility }),
 };
 
 export const achievementsApi = {
@@ -200,7 +206,15 @@ export const analyticsApi = {
 };
 
 export const settingsApi = {
-  updateProfile: (body: { displayName?: string; handle?: string | null; timezone?: string; weekStartsOn?: number }) =>
+  updateProfile: (body: {
+    displayName?: string;
+    handle?: string | null;
+    timezone?: string;
+    weekStartsOn?: number;
+    publicHeadline?: string | null;
+    publicBio?: string | null;
+    publicLinks?: { label: string; url: string }[];
+  }) =>
     api.patch<User>('/auth/me', body),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     api.post<{ changed: boolean }>('/auth/password', body),
