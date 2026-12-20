@@ -62,6 +62,21 @@ class AchievementRepository {
   async countForProject(userId, projectId) {
     return Achievement.countDocuments({ userId, projectId, deletedAt: null });
   }
+
+  // The heatmap needs the days achievements landed on, not the achievements themselves.
+  async dayKeysInRange(userId, fromKey, toKey) {
+    return Achievement.find({ userId, deletedAt: null, dayKey: { $gte: fromKey, $lte: toKey } })
+      .select('dayKey')
+      .lean();
+  }
+
+  async countInRange(userId, fromKey, toKey) {
+    return Achievement.countDocuments({
+      userId,
+      deletedAt: null,
+      dayKey: { $gte: fromKey, $lte: toKey },
+    });
+  }
 }
 
 module.exports = new AchievementRepository();
