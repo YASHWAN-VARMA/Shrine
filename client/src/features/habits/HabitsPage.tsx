@@ -134,7 +134,7 @@ export function HabitsPage() {
                     className={
                       'flex h-8 w-8 items-center justify-center rounded-control border transition ' +
                       (done
-                        ? 'border-accent bg-accent/15 text-accent'
+                        ? 'border-accent bg-accent text-on-accent'
                         : 'border-line text-muted hover:border-accent/40 hover:text-ink')
                     }
                   >
