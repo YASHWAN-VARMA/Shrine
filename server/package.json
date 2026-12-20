@@ -12,7 +12,8 @@
     "dev": "node --watch src/server.js",
     "test": "jest --runInBand",
     "test:watch": "jest --runInBand --watch",
-    "create-user": "node src/scripts/create-user.js"
+    "create-user": "node src/scripts/create-user.js",
+    "seed-catalog": "node src/scripts/seed-catalog.js"
   },
   "dependencies": {
     "argon2": "^0.41.1",
