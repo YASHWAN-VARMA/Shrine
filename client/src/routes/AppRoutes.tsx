@@ -12,6 +12,10 @@ import { LearningPage } from '@/features/learning/LearningPage';
 import { CompetitivePage } from '@/features/competitive/CompetitivePage';
 import { OpenSourcePage } from '@/features/opensource/OpenSourcePage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
+import { AchievementsPage } from '@/features/achievements/AchievementsPage';
+import { GoalsPage } from '@/features/goals/GoalsPage';
+import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 
 // Routes for the screens that exist, and an honest placeholder for the rest. Auth is
 // handled here rather than with a redirect component: while the session is being
@@ -44,10 +48,10 @@ export function AppRoutes() {
         <Route path="competitive" element={<CompetitivePage />} />
         <Route path="open-source" element={<OpenSourcePage />} />
         <Route path="projects" element={<ProjectsPage />} />
-        <Route path="achievements" element={<ComingSoon title="Achievements" />} />
-        <Route path="goals" element={<ComingSoon title="Goals" />} />
-        <Route path="analytics" element={<ComingSoon title="Analytics" />} />
-        <Route path="settings" element={<ComingSoon title="Settings" />} />
+        <Route path="achievements" element={<AchievementsPage />} />
+        <Route path="goals" element={<GoalsPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="soon/*" element={<ComingSoon title="Not built yet" />} />
         <Route path="*" element={<ComingSoon title="Page not found" />} />
       </Route>
