@@ -9,6 +9,9 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { PlatformsPage } from '@/features/platforms/PlatformsPage';
 import { SkillsPage } from '@/features/skills/SkillsPage';
 import { LearningPage } from '@/features/learning/LearningPage';
+import { CompetitivePage } from '@/features/competitive/CompetitivePage';
+import { OpenSourcePage } from '@/features/opensource/OpenSourcePage';
+import { ProjectsPage } from '@/features/projects/ProjectsPage';
 
 // Routes for the screens that exist, and an honest placeholder for the rest. Auth is
 // handled here rather than with a redirect component: while the session is being
@@ -38,9 +41,9 @@ export function AppRoutes() {
         <Route path="platforms" element={<PlatformsPage />} />
         <Route path="skills" element={<SkillsPage />} />
         <Route path="learning" element={<LearningPage />} />
-        <Route path="competitive" element={<ComingSoon title="Competitive programming" />} />
-        <Route path="open-source" element={<ComingSoon title="Open source" />} />
-        <Route path="projects" element={<ComingSoon title="Projects" />} />
+        <Route path="competitive" element={<CompetitivePage />} />
+        <Route path="open-source" element={<OpenSourcePage />} />
+        <Route path="projects" element={<ProjectsPage />} />
         <Route path="achievements" element={<ComingSoon title="Achievements" />} />
         <Route path="goals" element={<ComingSoon title="Goals" />} />
         <Route path="analytics" element={<ComingSoon title="Analytics" />} />
