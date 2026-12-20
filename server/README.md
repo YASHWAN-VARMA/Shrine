@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 3 of the build: the server skeleton, authentication, and the habit and journal spine. Platforms, skills, learning, competitive programming, open source, projects, achievements and goals are later phases.
+CommonJS Express service for Shrine. This is phase 4 of the build: the server skeleton, authentication, the habit and journal spine, and the platform registry with generic activity. Skills, learning, competitive programming, open source, projects, achievements and goals are later phases.
 
 ## What runs today
 
@@ -49,6 +49,24 @@ CommonJS Express service for Shrine. This is phase 3 of the build: the server sk
 | `GET /api/v1/daily-logs?from&to&tags&limit&cursor` | Newest first, cursor paged |
 | `GET /api/v1/daily-logs/calendar?from&to` | Per day: has a log, mood, habits completed and scheduled |
 
+### Platforms and activity
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/platforms?includeArchived=` | Platforms with an activity count and last active day for the window |
+| `POST /api/v1/platforms` | Creates a platform with its field definitions; the slug is derived and stable |
+| `GET /api/v1/platforms/:id` | One platform and its fields |
+| `PATCH /api/v1/platforms/:id` | Name, kind, module, url, handle, description, order |
+| `POST /api/v1/platforms/:id/archive`, `/unarchive` | Hides it from entry, keeps every activity |
+| `DELETE /api/v1/platforms/:id` | Only when it has no activity, otherwise `409 HAS_CHILDREN` |
+| `POST /api/v1/platforms/:id/activity-types` | Adds a custom field |
+| `PATCH /api/v1/platforms/:id/activity-types/:key` | Renames a field or changes its unit, options or required flag |
+| `POST /api/v1/platforms/:id/activity-types/:key/retire` | Stops new entries using the field, keeps old values readable |
+| `POST /api/v1/platforms/:id/activities` | Records an activity, validated against the platform's fields |
+| `GET /api/v1/platforms/activities?from&to&platformId` | Cross-platform activity list, cursor paged |
+| `PATCH /api/v1/platforms/activities/:activityId` | Merges values by key rather than replacing them |
+| `DELETE /api/v1/platforms/activities/:activityId` | Soft delete |
+
 ## Running it
 
 ```bash
@@ -70,7 +88,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-46 tests, run against an in-memory MongoDB, covering: registration open then permanently closed, password policy and unknown-field rejection, login success and failure with identical answers for unknown email and wrong password, lockout after five failures, protected routes with missing and malformed tokens, profile updates limited to whitelisted fields, refresh rotation, refresh reuse revoking the whole token family, logout, password change revoking every session and every older access token, the 404 error shape, day-key arithmetic across timezones and a DST boundary, habit slug stability, one entry per habit per day however often it is submitted, a renamed habit keeping its old name in past entries, a habit with entries refusing deletion and archiving instead, occasional habits never counting as missed, completion and streaks computed from entries, another account's habit returning 404, journal idempotent saves, mood bounds, cursor paging, the calendar summary, and a soft-deleted day being writable again.
+58 tests, run against an in-memory MongoDB, covering: registration open then permanently closed, password policy and unknown-field rejection, login success and failure with identical answers for unknown email and wrong password, lockout after five failures, protected routes with missing and malformed tokens, profile updates limited to whitelisted fields, refresh rotation, refresh reuse revoking the whole token family, logout, password change revoking every session and every older access token, the 404 error shape, day-key arithmetic across timezones and a DST boundary, habit slug stability, one entry per habit per day however often it is submitted, a renamed habit keeping its old name in past entries, a habit with entries refusing deletion and archiving instead, occasional habits never counting as missed, completion and streaks computed from entries, another account's habit returning 404, journal idempotent saves, mood bounds, cursor paging, the calendar summary, a soft-deleted day being writable again, platform field keys derived from labels with duplicates refused, activity values validated for required, unknown, wrong-type and out-of-range enum values, a renamed field keeping its old label on past records, a retired field refusing new entries while old values stay readable, duplicate dedupe keys refused with the existing id, partial updates merging values, and a platform with activity refusing deletion.
 
 ## How it is put together
 
@@ -102,6 +120,17 @@ route → validate (zod) → requireAuth → controller → service → reposito
 - **Journal days are unique too**, and the unique index is partial on live rows, so a deleted day can be written again.
 - **Days are timezone-aware.** `dayKey` (`2026-12-20`) carries identity, `dayStart` carries the UTC instant of that day's midnight in the user's timezone (18:30 UTC the day before for IST). All range queries use `dayStart`; nothing computes a day from the browser clock.
 
+## Platform decisions
+
+- **A platform is a registry plus field definitions, not a data store.** Its `module` says which typed module owns its data: `cp` for LeetCode, CodeChef and Codeforces, `github`, `opensource`, or `activity` for everything else. This phase implements `activity`, the generic path.
+- **Field keys are the contract.** A key is derived from the label once, then frozen: labels can be renamed, keys cannot. `PATCH` on a field never touches `key`.
+- **Retire, do not delete.** A retired field stops appearing in new entries and every old value stays readable, with its original label.
+- **Values carry their own labels.** The client sends `{ key, value }`; the server resolves label, type and unit from the definition and copies them onto the record. Renaming "Problems solved" to "Tasks completed" leaves old records reading "Problems solved".
+- **Validation is per field**: unknown keys, missing required values, wrong types, non-http URLs and values outside an enum's options are all rejected in one pass, so the UI can show every problem at once.
+- **A partial update merges.** Sending one field updates that field and leaves the rest, which is what makes an edit form safe.
+- **Dedupe keys are optional but unique per account**, so an importer can be written later without inventing a second identity for the same act.
+- **`npm run seed-catalog <userId>`** creates the four platforms from the spec with their fields. Definitions only, no records, no counts.
+
 ## Deliberately not here yet
 
-Platforms and platform activity, skills, learning, competitive programming, open source, projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 4 to 8, in that order, per `ARCHITECTURE.md`.
+Skills, learning, competitive programming, open source, projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 5 to 8, in that order, per `ARCHITECTURE.md`.
