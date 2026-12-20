@@ -1,16 +1,25 @@
 import { api } from './client';
 import type {
+  Achievement,
+  AchievementCategory,
+  AchievementSuggestion,
+  AnalyticsSummary,
   AuthResponse,
   Contest,
   Contribution,
   CpProblem,
   CpStats,
   Dashboard,
+  Goal,
+  GoalStatus,
+  HeatmapResponse,
   OpenSourceStats,
   Organisation,
   Programme,
   Project,
   ProjectStatus,
+  SessionSummary,
+  Visibility,
   LearningRecord,
   LearningStatus,
   Platform,
@@ -157,4 +166,44 @@ export const projectsApi = {
   }) => api.post<Project>('/projects', body),
   changeStatus: (id: string, status: ProjectStatus) =>
     api.patch<Project>('/projects/' + id, { status }),
+};
+
+export const achievementsApi = {
+  list: (params: { category?: string; visibility?: string } = {}) => {
+    const search = new URLSearchParams();
+    if (params.category) search.set('category', params.category);
+    if (params.visibility) search.set('visibility', params.visibility);
+    const query = search.toString();
+    return api.get<{ data: Achievement[] }>('/achievements' + (query ? '?' + query : ''));
+  },
+  suggestions: () => api.get<{ data: AchievementSuggestion[] }>('/achievements/suggestions'),
+  create: (body: { title: string; dayKey: string; category?: AchievementCategory; description?: string | null }) =>
+    api.post<Achievement>('/achievements', body),
+  acceptSuggestion: (ruleKey: string) => api.post<Achievement>('/achievements/from-suggestion', { ruleKey }),
+  setVisibility: (id: string, visibility: Visibility, shareSlug?: string | null) =>
+    api.post<Achievement>('/achievements/' + id + '/visibility', { visibility, shareSlug: shareSlug ?? null }),
+};
+
+export const goalsApi = {
+  list: (status?: string) => api.get<{ data: Goal[] }>('/goals' + (status ? '?status=' + status : '')),
+  create: (body: { title: string; targetValue?: number | null; unit?: string | null; dueOn?: string | null }) =>
+    api.post<Goal>('/goals', body),
+  addProgress: (id: string, body: { dayKey: string; value: number; note?: string | null }) =>
+    api.post<Goal>('/goals/' + id + '/progress', body),
+  setStatus: (id: string, status: GoalStatus) => api.patch<Goal>('/goals/' + id, { status }),
+};
+
+export const analyticsApi = {
+  heatmap: (from: string, to: string, metric: 'activity' | 'habits' | 'problems') =>
+    api.get<HeatmapResponse>('/analytics/heatmap?from=' + from + '&to=' + to + '&metric=' + metric),
+  summary: (from: string, to: string) => api.get<AnalyticsSummary>('/analytics/summary?from=' + from + '&to=' + to),
+};
+
+export const settingsApi = {
+  updateProfile: (body: { displayName?: string; handle?: string | null; timezone?: string; weekStartsOn?: number }) =>
+    api.patch<User>('/auth/me', body),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    api.post<{ changed: boolean }>('/auth/password', body),
+  sessions: () => api.get<{ data: SessionSummary[] }>('/auth/sessions'),
+  revokeSession: (id: string) => api.delete<{ revoked: boolean }>('/auth/sessions/' + id),
 };
