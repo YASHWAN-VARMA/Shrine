@@ -5,6 +5,7 @@ import { Spinner } from '@/components/ui';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { JournalPage } from '@/features/journal/JournalPage';
 import { HabitsPage } from '@/features/habits/HabitsPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
 
 // Routes for the screens that exist, and an honest placeholder for the rest. Auth is
 // handled here rather than with a redirect component: while the session is being
@@ -30,7 +31,7 @@ export function AppRoutes() {
         <Route index element={<Navigate to="/journal" replace />} />
         <Route path="journal" element={<JournalPage />} />
         <Route path="habits" element={<HabitsPage />} />
-        <Route path="dashboard" element={<ComingSoon title="Dashboard" />} />
+        <Route path="dashboard" element={<DashboardPage />} />
         <Route path="platforms" element={<ComingSoon title="Platforms" />} />
         <Route path="skills" element={<ComingSoon title="Skills" />} />
         <Route path="learning" element={<ComingSoon title="Learning" />} />
