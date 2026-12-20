@@ -1,3 +1,4 @@
+import type { Visibility } from '@/api/types';
 import clsx from 'clsx';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
@@ -133,5 +134,38 @@ export function Metric({ label, value, detail }: { label: string; value: string;
       <p className="tabular mt-1 text-metric text-ink">{value}</p>
       {detail ? <p className="text-data text-muted">{detail}</p> : null}
     </div>
+  );
+}
+
+// One control for every publishable record, so "who can see this" reads the same
+// everywhere it appears. Private is the default in the schema; publishing is always a
+// deliberate choice.
+export const VISIBILITIES: Visibility[] = ['private', 'unlisted', 'public'];
+
+export function VisibilitySelect({
+  value,
+  label,
+  disabled,
+  onChange,
+}: {
+  value: Visibility;
+  label: string;
+  disabled?: boolean;
+  onChange: (value: Visibility) => void;
+}) {
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value as Visibility)}
+      className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink disabled:opacity-50"
+      aria-label={label}
+    >
+      {VISIBILITIES.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
   );
 }
