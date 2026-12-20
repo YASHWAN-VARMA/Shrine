@@ -139,3 +139,36 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body }),
   delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
 };
+
+// A download cannot go through `apiRequest`: the response is a file, not JSON. The token
+// comes from the same in-memory store, and the filename comes from the server's
+// Content-Disposition so the client never invents one.
+export async function downloadExport(types: string): Promise<void> {
+  const search = new URLSearchParams();
+  if (types) {
+    search.set('format', 'csv');
+    search.set('types', types);
+  } else {
+    search.set('format', 'json');
+  }
+
+  const response = await fetch(BASE_URL + '/export?' + search.toString(), {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {},
+  });
+
+  if (!response.ok) throw await toError(response);
+
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = disposition.match(/filename="([^"]+)"/);
+  const filename = match ? match[1] : 'shrine-export';
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
