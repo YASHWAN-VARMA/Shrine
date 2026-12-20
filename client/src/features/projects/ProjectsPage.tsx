@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderGit2, Plus } from 'lucide-react';
 import { projectsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
-import type { Project, ProjectStatus } from '@/api/types';
+import type { Project, ProjectStatus, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
 
 const STATUSES: ProjectStatus[] = ['ongoing', 'completed', 'paused', 'abandoned', 'archived'];
 
@@ -33,6 +33,17 @@ export function ProjectsPage() {
     void queryClient.invalidateQueries({ queryKey: ['projects'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
+
+  const setVisibility = useMutation({
+    mutationFn: (input: { id: string; visibility: Visibility }) =>
+      projectsApi.setVisibility(input.id, input.visibility),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+  });
 
   const create = useMutation({
     mutationFn: () =>
@@ -146,6 +157,12 @@ export function ProjectsPage() {
                     </option>
                   ))}
                 </select>
+                <VisibilitySelect
+                  value={project.visibility}
+                  label={'Visibility for ' + project.name}
+                  disabled={setVisibility.isPending}
+                  onChange={(visibility) => setVisibility.mutate({ id: project._id, visibility })}
+                />
               </Card>
             </li>
           ))}
