@@ -6,6 +6,7 @@ const authRoutes = require('./auth.routes');
 const healthRoutes = require('./health.routes');
 const habitRoutes = require('./habit.routes');
 const dailyLogRoutes = require('./dailyLog.routes');
+const platformRoutes = require('./platform.routes');
 
 const router = express.Router();
 
@@ -18,5 +19,6 @@ router.use('/api/v1/auth', authRoutes);
 // added without protection by forgetting a middleware inside it.
 router.use('/api/v1/habits', requireAuth, habitRoutes);
 router.use('/api/v1/daily-logs', requireAuth, dailyLogRoutes);
+router.use('/api/v1/platforms', requireAuth, platformRoutes);
 
 module.exports = router;
