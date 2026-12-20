@@ -15,6 +15,9 @@ build/
 *.pem
 *.key
 
+# local database and logs created by start.sh
+.data/
+
 # logs
 logs/
 *.log
