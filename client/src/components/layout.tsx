@@ -32,7 +32,7 @@ interface NavItem {
 // are not built yet: the link is shown, muted, and the route says so plainly instead of
 // pretending with an empty page.
 const NAV: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: false },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: true },
   { to: '/journal', label: 'Daily journal', icon: BookOpen, ready: true },
   { to: '/habits', label: 'Habits', icon: CheckCircle2, ready: true },
   { to: '/platforms', label: 'Platforms', icon: Boxes, ready: false },
