@@ -1,7 +1,16 @@
 import { api } from './client';
 import type {
   AuthResponse,
+  Contest,
+  Contribution,
+  CpProblem,
+  CpStats,
   Dashboard,
+  OpenSourceStats,
+  Organisation,
+  Programme,
+  Project,
+  ProjectStatus,
   LearningRecord,
   LearningStatus,
   Platform,
@@ -99,4 +108,53 @@ export const learningApi = {
     api.post<LearningRecord>('/learning', body),
   changeStatus: (id: string, body: { status: LearningStatus; note?: string | null }) =>
     api.post<LearningRecord>('/learning/' + id + '/status', body),
+};
+
+export const cpApi = {
+  stats: (from: string, to: string) => api.get<CpStats>('/cp/stats?from=' + from + '&to=' + to),
+  problems: (from: string, to: string, limit = 20) =>
+    api.get<{ data: CpProblem[] }>('/cp/problems?from=' + from + '&to=' + to + '&limit=' + limit),
+  contests: (from: string, to: string, limit = 10) =>
+    api.get<{ data: Contest[] }>('/cp/contests?from=' + from + '&to=' + to + '&limit=' + limit),
+  recordProblem: (body: {
+    platformId: string;
+    problemName: string;
+    difficulty?: string;
+    solvedOn: string;
+    topics?: string[];
+    problemUrl?: string | null;
+  }) => api.post<CpProblem>('/cp/problems', body),
+};
+
+export const openSourceApi = {
+  programmes: () => api.get<{ data: Programme[] }>('/opensource/programmes'),
+  organisations: () => api.get<{ data: Organisation[] }>('/opensource/organisations'),
+  contributions: (from: string, to: string, limit = 20) =>
+    api.get<{ data: Contribution[] }>(
+      '/opensource/contributions?from=' + from + '&to=' + to + '&limit=' + limit
+    ),
+  stats: (from: string, to: string) =>
+    api.get<OpenSourceStats>('/opensource/stats?from=' + from + '&to=' + to),
+  recordContribution: (body: {
+    organisationId: string;
+    kind: string;
+    title: string;
+    dayKey: string;
+    url?: string | null;
+  }) => api.post<Contribution>('/opensource/contributions', body),
+};
+
+export const projectsApi = {
+  list: (status?: string) =>
+    api.get<{ data: Project[] }>('/projects' + (status ? '?status=' + status : '')),
+  create: (body: {
+    name: string;
+    summary: string;
+    description?: string | null;
+    technologies?: string[];
+    repoUrl?: string | null;
+    startedOn?: string | null;
+  }) => api.post<Project>('/projects', body),
+  changeStatus: (id: string, status: ProjectStatus) =>
+    api.patch<Project>('/projects/' + id, { status }),
 };
