@@ -4,6 +4,11 @@ process.env.NODE_ENV = 'test';
 
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
+const { applyMongooseSettings } = require('../src/config/mongooseSettings');
+
+// The same globals the server boots with, so a setting that breaks a query in production
+// fails here first.
+applyMongooseSettings();
 
 let mongod;
 
