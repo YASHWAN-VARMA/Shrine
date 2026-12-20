@@ -7,11 +7,9 @@ import type { AchievementCategory, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: AchievementCategory[] = ['competitive', 'opensource', 'project', 'learning', 'skill', 'award', 'other'];
-const VISIBILITIES: Visibility[] = ['private', 'unlisted', 'public'];
-
 export function AchievementsPage() {
   const queryClient = useQueryClient();
   const { dayKey: todayKey } = useToday();
@@ -157,23 +155,12 @@ export function AchievementsPage() {
                   </div>
                   <p className="tabular mt-1 text-data text-muted">{formatDay(achievement.dayKey)}</p>
                 </div>
-                <select
+                <VisibilitySelect
                   value={achievement.visibility}
-                  onChange={(event) =>
-                    setVisibility.mutate({
-                      id: achievement._id,
-                      visibility: event.target.value as Visibility,
-                    })
-                  }
-                  className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
-                  aria-label={'Visibility for ' + achievement.title}
-                >
-                  {VISIBILITIES.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                  label={'Visibility for ' + achievement.title}
+                  disabled={setVisibility.isPending}
+                  onChange={(visibility) => setVisibility.mutate({ id: achievement._id, visibility })}
+                />
               </Card>
             </li>
           ))}
