@@ -81,7 +81,7 @@ function ScorePicker({
             className={
               'tabular h-8 w-8 rounded-control border text-data transition ' +
               (value === score
-                ? 'border-accent bg-accent text-[#0b0d10]'
+                ? 'border-accent bg-accent text-on-accent'
                 : 'border-line text-muted hover:border-accent/40 hover:text-ink')
             }
             aria-pressed={value === score}
