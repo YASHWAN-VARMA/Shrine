@@ -186,3 +186,59 @@ export interface ListResponse<T> {
   data: T[];
   meta: { limit: number; nextCursor: string | null; hasMore: boolean };
 }
+
+export interface Platform {
+  _id: string;
+  name: string;
+  slug: string;
+  kind: 'competitive' | 'developer' | 'opensource' | 'learning' | 'custom';
+  module: 'activity' | 'cp' | 'github' | 'opensource';
+  url: string | null;
+  handle: string | null;
+  description: string | null;
+  activityTypes: { key: string; label: string; unit: string | null; valueType: string; retiredAt: string | null }[];
+  archivedAt: string | null;
+  activityCount: number;
+  lastActivityOn: string | null;
+}
+
+export type SkillStatus = 'interested' | 'learning' | 'practicing' | 'familiar' | 'proficient' | 'advanced';
+export type SkillCategory =
+  | 'language'
+  | 'frontend'
+  | 'backend'
+  | 'database'
+  | 'ai-ml'
+  | 'cs-fundamentals'
+  | 'tooling'
+  | 'other';
+
+export interface Skill {
+  _id: string;
+  name: string;
+  slug: string;
+  category: SkillCategory;
+  status: SkillStatus;
+  proficiency: number | null;
+  startedOn: string | null;
+  lastPracticedOn: string | null;
+  notes: string | null;
+  statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
+}
+
+export type LearningStatus = 'queued' | 'learning' | 'paused' | 'completed' | 'dropped';
+
+export interface LearningRecord {
+  _id: string;
+  topic: string;
+  slug: string;
+  status: LearningStatus;
+  goal: string | null;
+  startedOn: string | null;
+  targetOn: string | null;
+  completedOn: string | null;
+  tags: string[];
+  notes: string | null;
+  milestones: { _id: string; title: string; dayKey: string | null }[];
+  statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
+}
