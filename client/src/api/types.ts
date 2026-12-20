@@ -344,3 +344,76 @@ export interface Project {
   teamSize: number | null;
   statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
 }
+
+export type AchievementCategory = 'competitive' | 'opensource' | 'project' | 'learning' | 'skill' | 'award' | 'other';
+export type Visibility = 'private' | 'unlisted' | 'public';
+
+export interface Achievement {
+  _id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  dayKey: string;
+  category: AchievementCategory;
+  visibility: Visibility;
+  shareSlug: string | null;
+  featured: boolean;
+  dedupeKey: string;
+}
+
+export interface AchievementSuggestion {
+  ruleKey: string;
+  title: string;
+  reason: string;
+  category: AchievementCategory;
+  dayKey: string;
+}
+
+export type GoalScope = 'personal' | 'skill' | 'cp' | 'opensource' | 'project' | 'learning';
+export type GoalStatus = 'active' | 'paused' | 'achieved' | 'missed' | 'abandoned';
+
+export interface Goal {
+  _id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  scope: GoalScope;
+  status: GoalStatus;
+  targetValue: number | null;
+  unit: string | null;
+  startedOn: string | null;
+  dueOn: string | null;
+  completedOn: string | null;
+  current: number;
+  remaining: number | null;
+  percentComplete: number | null;
+  entries: number;
+}
+
+export interface AnalyticsSummary {
+  from: string;
+  to: string;
+  habits: { scheduled: number; completed: number; missed: number; completionRate: number | null };
+  problems: { solved: number; activeDays: number };
+  contests: { attended: number };
+  openSource: { total: number; prsMerged: number };
+  journal: { days: number };
+  achievements: { count: number };
+  projects: { total: number; completed: number };
+  skills: { total: number };
+  learning: { activeTopics: number };
+}
+
+export interface HeatmapResponse {
+  data: HeatmapDay[];
+  meta: { metric: string; from: string; to: string; days: number; capped: boolean; total: number };
+}
+
+// Mirrors authService.listSessions: the id is `id`, and there is no expiry in the payload.
+export interface SessionSummary {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
