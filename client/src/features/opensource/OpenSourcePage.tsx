@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GitPullRequest, Plus } from 'lucide-react';
 import { openSourceApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
-import type { Contribution } from '@/api/types';
+import type { Contribution, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner, VisibilitySelect } from '@/components/ui';
 
 const KINDS = ['issue-explored', 'issue-worked', 'pr-opened', 'pr-merged', 'mentor-interaction', 'other'] as const;
 const WINDOW_DAYS = 180;
@@ -38,6 +38,17 @@ export function OpenSourcePage() {
 
   const programmes = useQuery({ queryKey: ['os-programmes'], queryFn: () => openSourceApi.programmes() });
   const organisations = useQuery({ queryKey: ['os-organisations'], queryFn: () => openSourceApi.organisations() });
+
+  const setVisibility = useMutation({
+    mutationFn: (input: { id: string; visibility: Visibility }) =>
+      openSourceApi.setContributionVisibility(input.id, input.visibility),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+  });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['os-stats'] });
@@ -173,7 +184,15 @@ export function OpenSourcePage() {
                         {contribution.mentorName ? ' · mentor ' + contribution.mentorName : ''}
                       </span>
                     </span>
-                    <Badge tone={kindTone(contribution.kind)}>{contribution.kind}</Badge>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <Badge tone={kindTone(contribution.kind)}>{contribution.kind}</Badge>
+                      <VisibilitySelect
+                        value={contribution.visibility}
+                        label={'Visibility for ' + contribution.title}
+                        disabled={setVisibility.isPending}
+                        onChange={(visibility) => setVisibility.mutate({ id: contribution._id, visibility })}
+                      />
+                    </span>
                   </li>
                 ))}
               </ul>
