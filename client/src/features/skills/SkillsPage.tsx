@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Sparkles } from 'lucide-react';
 import { skillsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
-import type { Skill, SkillCategory, SkillStatus } from '@/api/types';
+import type { Skill, SkillCategory, SkillStatus, Visibility } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: SkillCategory[] = [
   'language',
@@ -56,6 +56,17 @@ export function SkillsPage() {
     void queryClient.invalidateQueries({ queryKey: ['skills'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
+
+  const setVisibility = useMutation({
+    mutationFn: (input: { id: string; visibility: Visibility }) =>
+      skillsApi.setVisibility(input.id, input.visibility),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+  });
 
   const create = useMutation({
     mutationFn: () => skillsApi.create({ name: name.trim(), category, proficiency }),
@@ -169,6 +180,12 @@ export function SkillsPage() {
                     </option>
                   ))}
                 </select>
+                <VisibilitySelect
+                  value={skill.visibility}
+                  label={'Visibility for ' + skill.name}
+                  disabled={setVisibility.isPending}
+                  onChange={(visibility) => setVisibility.mutate({ id: skill._id, visibility })}
+                />
               </Card>
             </li>
           ))}
@@ -185,7 +202,7 @@ export function SkillsPage() {
           }}
         >
           <Field label="Name">
-            <Input value={name} maxLength={80} placeholder="TypeScript" onChange={(event) => setName(event.target.value)} />
+            <Input value={name} maxLength={80} placeholder="Skill name" onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field label="Category">
             <select
