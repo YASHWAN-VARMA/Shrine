@@ -17,6 +17,9 @@ const ContestRecord = require('./ContestRecord');
 const OpenSourceProgramme = require('./OpenSourceProgramme');
 const Organisation = require('./Organisation');
 const Contribution = require('./Contribution');
+const Project = require('./Project');
+const Achievement = require('./Achievement');
+const Goal = require('./Goal');
 
 module.exports = {
   User,
@@ -34,4 +37,7 @@ module.exports = {
   OpenSourceProgramme,
   Organisation,
   Contribution,
+  Project,
+  Achievement,
+  Goal,
 };
