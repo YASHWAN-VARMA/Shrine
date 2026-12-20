@@ -272,6 +272,8 @@ export interface Contest {
   ratingBefore: number | null;
   ratingAfter: number | null;
   ratingDelta: number | null;
+  visibility: Visibility;
+  shareSlug: string | null;
 }
 
 export interface CpStats {
