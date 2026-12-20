@@ -23,14 +23,14 @@ function GoalRow({ goal }: { goal: Dashboard['goals'][number] }) {
     goal.target && goal.target > 0 ? Math.min(100, Math.round((goal.current / goal.target) * 100)) : null;
   return (
     <li className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="truncate text-prose">{goal.title}</span>
-        <span className="tabular whitespace-nowrap text-data text-muted">
-          {goal.current}
-          {goal.target ? ' / ' + goal.target : ''}
-          {goal.dueOn ? ' · by ' + formatDay(goal.dueOn) : ''}
-        </span>
-      </div>
+      {/* Stacked, not side by side: a goal title is a sentence, and truncating it to
+          "500 problems by J…" tells the reader nothing. */}
+      <span className="text-prose">{goal.title}</span>
+      <span className="tabular text-data text-muted">
+        {goal.current}
+        {goal.target ? ' / ' + goal.target : ''}
+        {goal.dueOn ? ' · by ' + formatDay(goal.dueOn) : ''}
+      </span>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
         <div
           className="h-full rounded-full bg-accent"
