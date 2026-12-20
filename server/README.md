@@ -189,7 +189,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-127 tests, run against an in-memory MongoDB. Phase 8 adds: an empty account returning zeros and empty lists rather than sample data, the dashboard counting a journal day, a habit completion, a problem and a merged PR from the rows that exist, the heatmap covering every day in the window with zeros for quiet ones, the metric choosing which measure counts, a backwards window refused with `400 INVALID_RANGE`, search finding a journal entry and a problem by substring, regex characters treated as literal text, an unknown search type refused, the timeline merging modules newest first and paging without repeating a row, a JSON export envelope with the requested collections only, a CSV export with its fixed column order in the headers, CSV refused for more than one collection, and an unknown collection refused.
+131 tests, run against an in-memory MongoDB. The read layer adds: an empty account returning zeros and empty lists rather than sample data, the dashboard counting a journal day, a habit completion, a problem and a merged PR from the rows that exist, the heatmap covering every day in the window with zeros for quiet ones, the metric choosing which measure counts, a backwards window refused with `400 INVALID_RANGE`, search finding a journal entry and a problem by substring, regex characters treated as literal text, an unknown search type refused, the timeline merging modules newest first and paging without repeating a row, a JSON export envelope with the requested collections only, a CSV export with its fixed column order in the headers, CSV refused for more than one collection, and an unknown collection refused.
 
 ## How it is put together
 
@@ -215,7 +215,7 @@ route → validate (zod) → requireAuth → controller → service → reposito
 
 - **Snapshots, not joins.** A `HabitEntry` copies `habitName`, `habitCategory`, `targetValue`, `unit` and the frequency it was scheduled under at the moment it is written. Renaming "Gym" to "Strength training" changes today's list and leaves March reading "Gym".
 - **The slug is the identity.** A rename keeps the slug, so links and exports do not move; two habits with the same name get `reading` and `reading-2`.
-- **Misses are computed, never stored.** A day counts as missed only if the habit was scheduled on it and the day is in the past. `occasional` habits, which is what contests are, are never scheduled, so a quiet day is neutral rather than a failure.
+- **Misses are computed, never stored.** A day counts as missed only if the habit was scheduled on it, the day is in the past, and the habit existed then: a habit created today reports zero misses for the last month, not thirty. An entry on an earlier day (a backfill) moves the start of the window back to that day. `occasional` habits, which is what contests are, are never scheduled, so a quiet day is neutral rather than a failure.
 - **Streaks are computed on read** from the entries, so they cannot drift. Today never breaks a streak, because today may still be completed.
 - **One row per habit per day**, enforced by a partial unique index, so a double submit or a retried request is one entry. Habits that allow several entries a day are exempt, keyed on a snapshot field rather than a join.
 - **Journal days are unique too**, and the unique index is partial on live rows, so a deleted day can be written again.
@@ -251,6 +251,9 @@ route → validate (zod) → requireAuth → controller → service → reposito
 - **Contributions snapshot the organisation and programme names**, so renaming an organisation never rewrites what was contributed to at the time.
 
 ## Two bugs worth recording
+
+0. Running the server by hand (not the suite) found the worst bug so far. `mongoose.set('sanitizeFilter', true)` wraps every plain-object filter value in `$eq` to block operator injection, which also turned every legitimate `{ $gte: dayKey }` range into `{ $eq: { $gte: dayKey } }`: every authenticated request failed with a 400 CastError. The suite never saw it, because tests connected to Mongo directly and never loaded the server's Mongoose globals. The setting is now off, with the reason written next to it, and the globals live in `config/mongooseSettings.js`, applied by both the server and `tests/setup.js`. `tests/runtime.test.js` asserts the globals and makes one authenticated request, which is the call that broke.
+
 
 1. A Mongo text index treats a field named `language` as its language override, so every problem write failed with `found language override field in document with non-string type`. The index now sets `language_override: 'textLanguage'`.
 2. A compound sparse unique index still indexes documents where only one of its fields exists, so a second contribution with no `dedupeKey` collided on `(userId, null)`. Both dedupe indexes are now partial on the key actually being a string.
