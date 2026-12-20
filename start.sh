@@ -152,7 +152,9 @@ fi
 
 # ---------------------------------------------------------------- the one account
 say "Checking the account."
-ACCOUNT_OUTPUT="$(cd "$ROOT/server" && node src/scripts/ensure-account.js 2>&1 | tail -1)"
+# The logger writes its own lines to stdout, so pick the marker rather than the last line.
+ACCOUNT_RAW="$(cd "$ROOT/server" && node src/scripts/ensure-account.js 2>&1)"
+ACCOUNT_OUTPUT="$(printf '%s\n' "$ACCOUNT_RAW" | grep -E '^(ACCOUNT_CREATED|ACCOUNT_EXISTS|ACCOUNT_FAILED)' | tail -1)"
 case "$ACCOUNT_OUTPUT" in
   ACCOUNT_CREATED*)
     ACCOUNT_LINE="$ACCOUNT_OUTPUT"
@@ -164,7 +166,7 @@ case "$ACCOUNT_OUTPUT" in
     ;;
   *)
     fail "Could not set up the account:
-$ACCOUNT_OUTPUT"
+$ACCOUNT_RAW"
     ;;
 esac
 say ""
