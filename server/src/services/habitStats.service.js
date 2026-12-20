@@ -82,7 +82,21 @@ async function stats(userId, timeZone, { fromKey, toKey, weekStartsOn = 1 }) {
 
   const perHabit = habits.map((habit) => {
     const habitEntries = byHabit.get(String(habit._id)) || [];
-    const scheduled = scheduledDaysBetween(habit, from, to, today);
+    // Days before the habit existed are not misses. Without this clamp, a habit created
+    // today reports every earlier day in the window as missed, which is a number that
+    // looks like a fact and is not one. An entry on an earlier day is proof the habit was
+    // active then (a backfilled day), so the window starts at the earliest of the two.
+    const createdDay = habit.createdAt
+      ? dateKey.dayKeyFor(new Date(habit.createdAt), timeZone)
+      : from;
+    const entryDays = habitEntries.map((entry) => entry.dayKey).sort();
+    const firstEntryDay = entryDays.length ? entryDays[0] : createdDay;
+    let startDay = firstEntryDay < createdDay ? firstEntryDay : createdDay;
+    if (habit.schedule && habit.schedule.effectiveFrom) {
+      startDay = habit.schedule.effectiveFrom;
+    }
+    const windowFrom = startDay > from ? startDay : from;
+    const scheduled = scheduledDaysBetween(habit, windowFrom, to, today);
     const scheduledSet = new Set(scheduled);
     const completed = habitEntries.filter((entry) => entry.status === 'completed').length;
     const skipped = habitEntries.filter((entry) => entry.status === 'skipped').length;
