@@ -38,4 +38,16 @@ const loginLimiter = rateLimit({
   handler,
 });
 
-module.exports = { globalLimiter, loginLimiter };
+// The public surface is unauthenticated, so it is counted per address and capped well
+// below the global ceiling: a portfolio page being loaded a lot must never spend the
+// account's ordinary request budget.
+const publicLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: RATE_LIMITS.publicPerMinute,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip,
+  handler,
+});
+
+module.exports = { globalLimiter, loginLimiter, publicLimiter };
