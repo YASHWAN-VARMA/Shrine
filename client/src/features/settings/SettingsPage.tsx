@@ -10,11 +10,27 @@ import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } fr
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+// One link per line, written as "label | url". A line with no label uses its url as the
+// label, which is what a single pasted url means.
+function parseLinks(text: string) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label, url] = line.split('|').map((part) => part.trim());
+      return url ? { label, url } : { label: line, url: line };
+    });
+}
+
 export function SettingsPage() {
   const queryClient = useQueryClient();
   const { user, signOut } = useAuth();
   const [displayName, setDisplayName] = useState('');
   const [handle, setHandle] = useState('');
+  const [headline, setHeadline] = useState('');
+  const [bio, setBio] = useState('');
+  const [linksText, setLinksText] = useState('');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [weekStartsOn, setWeekStartsOn] = useState(1);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -26,6 +42,9 @@ export function SettingsPage() {
     if (!user) return;
     setDisplayName(user.displayName);
     setHandle(user.handle ?? '');
+    setHeadline(user.publicHeadline ?? '');
+    setBio(user.publicBio ?? '');
+    setLinksText((user.publicLinks ?? []).map((link) => link.label + ' | ' + link.url).join('\n'));
     setTimezone(user.timezone);
     setWeekStartsOn(user.weekStartsOn);
   }, [user]);
@@ -39,6 +58,9 @@ export function SettingsPage() {
         handle: handle.trim() ? handle.trim() : null,
         timezone,
         weekStartsOn,
+        publicHeadline: headline.trim() ? headline.trim() : null,
+        publicBio: bio.trim() ? bio.trim() : null,
+        publicLinks: parseLinks(linksText),
       }),
     onSuccess: () => {
       setError(null);
@@ -121,6 +143,34 @@ export function SettingsPage() {
             Save profile
           </Button>
         </form>
+      </Card>
+
+      <Card className="mb-4">
+        <h2 className="text-prose font-medium">Public profile</h2>
+        <p className="mt-1 text-data text-muted">
+          Only what you publish leaves this app. Records marked public, and anything you share by link, are readable at
+          the read-only API; the server has to have it switched on first.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Headline" hint="One line, shown at the top of the public profile">
+            <Input value={headline} maxLength={160} placeholder="e.g. Building things" onChange={(event) => setHeadline(event.target.value)} />
+          </Field>
+          <Field label="Links" hint="One per line, as label | https://url">
+            <Input value={linksText} placeholder="e.g. GitHub | https://github.com/you" onChange={(event) => setLinksText(event.target.value)} />
+          </Field>
+        </div>
+        <textarea
+          value={bio}
+          rows={5}
+          maxLength={4000}
+          onChange={(event) => setBio(event.target.value)}
+          className="mt-3 w-full rounded-control border border-line bg-surface px-3 py-2 text-prose text-ink placeholder:text-muted/70 focus:border-accent/60"
+          placeholder="A short paragraph about what you are working on."
+          aria-label="Public bio"
+        />
+        <Button className="mt-3" loading={saveProfile.isPending} onClick={() => saveProfile.mutate()}>
+          Save public profile
+        </Button>
       </Card>
 
       <Card className="mb-4">
