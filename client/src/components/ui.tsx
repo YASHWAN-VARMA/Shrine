@@ -13,7 +13,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-[#0b0d10] hover:brightness-110 disabled:opacity-50',
+  primary: 'bg-accent text-[#0b0d10] hover:brightness-110 disabled:opacity-40 disabled:saturate-50',
   ghost: 'border border-line text-ink hover:bg-raised disabled:opacity-50',
   subtle: 'text-muted hover:text-ink hover:bg-raised disabled:opacity-50',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10 disabled:opacity-50',
@@ -25,7 +25,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       {...rest}
       disabled={rest.disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-control font-medium transition',
+        'inline-flex items-center justify-center gap-2 rounded-control font-medium transition disabled:cursor-not-allowed',
         size === 'sm' ? 'h-8 px-3 text-data' : 'h-9 px-4 text-prose',
         buttonStyles[variant],
         className
