@@ -1,0 +1,137 @@
+import clsx from 'clsx';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+
+// The small set of primitives the screens are built from. No component here knows about
+// the API or the data.
+
+type ButtonVariant = 'primary' | 'ghost' | 'subtle' | 'danger';
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: 'sm' | 'md';
+  loading?: boolean;
+}
+
+const buttonStyles: Record<ButtonVariant, string> = {
+  primary: 'bg-accent text-[#0b0d10] hover:brightness-110 disabled:opacity-50',
+  ghost: 'border border-line text-ink hover:bg-raised disabled:opacity-50',
+  subtle: 'text-muted hover:text-ink hover:bg-raised disabled:opacity-50',
+  danger: 'border border-danger/40 text-danger hover:bg-danger/10 disabled:opacity-50',
+};
+
+export function Button({ variant = 'primary', size = 'md', loading, className, children, ...rest }: ButtonProps) {
+  return (
+    <button
+      {...rest}
+      disabled={rest.disabled || loading}
+      className={clsx(
+        'inline-flex items-center justify-center gap-2 rounded-control font-medium transition',
+        size === 'sm' ? 'h-8 px-3 text-data' : 'h-9 px-4 text-prose',
+        buttonStyles[variant],
+        className
+      )}
+    >
+      {loading ? <Spinner className="h-3.5 w-3.5" /> : null}
+      {children}
+    </button>
+  );
+}
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...rest}
+      className={clsx(
+        'h-9 w-full rounded-control border border-line bg-surface px-3 text-prose text-ink',
+        'placeholder:text-muted/70 focus:border-accent/60',
+        className
+      )}
+    />
+  );
+}
+
+export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      {...rest}
+      className={clsx(
+        'w-full rounded-control border border-line bg-surface px-3 py-2 text-prose text-ink',
+        'placeholder:text-muted/70 focus:border-accent/60',
+        className
+      )}
+    />
+  );
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-data uppercase tracking-wide text-muted">{label}</span>
+      {children}
+      {hint ? <span className="text-data text-muted/80">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <section className={clsx('rounded-card border border-line bg-surface p-4', className)}>
+      {children}
+    </section>
+  );
+}
+
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'danger' }) {
+  const tones = {
+    neutral: 'border-line text-muted',
+    accent: 'border-accent/40 text-accent',
+    danger: 'border-danger/40 text-danger',
+  } as const;
+  return (
+    <span className={clsx('rounded-full border px-2 py-0.5 text-data', tones[tone])}>{children}</span>
+  );
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <span
+      className={clsx(
+        'inline-block animate-spin rounded-full border-2 border-current border-t-transparent',
+        className ?? 'h-4 w-4'
+      )}
+      aria-hidden
+    />
+  );
+}
+
+export function EmptyState({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-card border border-dashed border-line px-4 py-8 text-center">
+      <p className="text-prose text-ink">{title}</p>
+      <p className="mt-1 text-data text-muted">{body}</p>
+    </div>
+  );
+}
+
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="rounded-card border border-danger/40 bg-danger/5 px-4 py-3">
+      <p className="text-prose text-danger">{message}</p>
+      {onRetry ? (
+        <button className="mt-2 text-data text-ink underline" onClick={onRetry}>
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (
+    <div className="rounded-card border border-line bg-surface px-4 py-3">
+      <p className="text-data uppercase tracking-wide text-muted">{label}</p>
+      <p className="tabular mt-1 text-metric text-ink">{value}</p>
+      {detail ? <p className="text-data text-muted">{detail}</p> : null}
+    </div>
+  );
+}
