@@ -1,8 +1,11 @@
 'use strict';
 
 const express = require('express');
+const requireAuth = require('../middleware/requireAuth');
 const authRoutes = require('./auth.routes');
 const healthRoutes = require('./health.routes');
+const habitRoutes = require('./habit.routes');
+const dailyLogRoutes = require('./dailyLog.routes');
 
 const router = express.Router();
 
@@ -10,5 +13,10 @@ const router = express.Router();
 router.use('/', healthRoutes);
 
 router.use('/api/v1/auth', authRoutes);
+
+// Every feature module is mounted behind requireAuth here, once. A module cannot be
+// added without protection by forgetting a middleware inside it.
+router.use('/api/v1/habits', requireAuth, habitRoutes);
+router.use('/api/v1/daily-logs', requireAuth, dailyLogRoutes);
 
 module.exports = router;

@@ -4,5 +4,8 @@
 // caught at boot rather than at first use.
 const User = require('./User');
 const Session = require('./Session');
+const Habit = require('./Habit');
+const HabitEntry = require('./HabitEntry');
+const DailyLog = require('./DailyLog');
 
-module.exports = { User, Session };
+module.exports = { User, Session, Habit, HabitEntry, DailyLog };
