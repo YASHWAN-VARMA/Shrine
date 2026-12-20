@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 7 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, competitive programming and open source, and projects, achievements and goals. The read layer (dashboard, search, exports) and the public API are the last phases.
+CommonJS Express service for Shrine. This is phase 8 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer (dashboard, analytics, search, timeline, exports). The public API and the frontend are the last phases.
 
 ## What runs today
 
@@ -147,6 +147,27 @@ CommonJS Express service for Shrine. This is phase 7 of the build: the server sk
 | `POST /api/v1/goals/:id/progress` | Appends a progress entry; reaching the target closes the goal |
 | `GET`, `DELETE /api/v1/goals/:id` | One goal |
 
+### Dashboard and analytics
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/dashboard?range=today\|week\|month\|all&date` | The whole dashboard for the range, every field computed from records |
+| `GET /api/v1/analytics/heatmap?from&to&metric=activity\|habits\|problems` | One row per day, zeros included, with a per-kind breakdown |
+| `GET /api/v1/analytics/summary?from&to` | Totals per module for a window, without the per-item lists |
+
+### Search and timeline
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/search?q&types&from&to&limit&cursor` | One merged result list across nine collections, cursor paged |
+| `GET /api/v1/timeline?from&to&types&limit&cursor` | Everything that happened, newest first, assembled from the records |
+
+### Export
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/export?format=json\|csv&types&from&to` | Streamed attachment: a JSON envelope per collection, or one collection flattened to CSV |
+
 ## Running it
 
 ```bash
@@ -168,7 +189,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-108 tests, run against an in-memory MongoDB. Phase 7 adds: a project with a seeded status history, status changes appended rather than overwritten, status and technology filters, another account's project returning 404, the same manual achievement refused twice with the existing id, an unlisted achievement refused without a share slug and accepted with one, a completed project appearing as a suggestion and stored only on accept, the accepted achievement dropping out of the suggestions, accepting a suggestion the records do not earn refused with 422, a goal starting at zero and appending entries, the target closing a goal, a correction made by appending rather than editing, a duplicate goal title refused, and a bad day or missing value refused.
+127 tests, run against an in-memory MongoDB. Phase 8 adds: an empty account returning zeros and empty lists rather than sample data, the dashboard counting a journal day, a habit completion, a problem and a merged PR from the rows that exist, the heatmap covering every day in the window with zeros for quiet ones, the metric choosing which measure counts, a backwards window refused with `400 INVALID_RANGE`, search finding a journal entry and a problem by substring, regex characters treated as literal text, an unknown search type refused, the timeline merging modules newest first and paging without repeating a row, a JSON export envelope with the requested collections only, a CSV export with its fixed column order in the headers, CSV refused for more than one collection, and an unknown collection refused.
 
 ## How it is put together
 
@@ -177,7 +198,7 @@ route → validate (zod) → requireAuth → controller → service → reposito
 ```
 
 - Controllers never build queries. Services never touch `req`. Repositories are the only place Mongoose is called, and every finder takes `userId` first.
-- `requireAuth` is mounted on the router, not per route, so a route added later is protected by default.
+- `requireAuth` is mounted on the module router, not per route, so a route added later is protected by default. The one exception is the cross-module read router, which is mounted at `/api/v1` itself: it carries `requireAuth` per route, because a blanket middleware there would answer `401` for an unknown path that should be a `404`.
 - Errors leave through one middleware, in one shape: `{ error: { code, message, details?, requestId } }`.
 - `config/env.js` validates every environment variable at boot and refuses to start if one is missing.
 
@@ -242,6 +263,19 @@ route → validate (zod) → requireAuth → controller → service → reposito
 - **Visibility lives on the record**, and an unlisted achievement must carry a share slug, because otherwise "unlisted" would be a dead end.
 - **Goal progress is a log.** The current value is the last entry, so a wrong number is corrected by appending a right one, and the mistake stays visible.
 
+## Read layer decisions
+
+- **Nothing on the dashboard is stored.** Every number is an aggregation over the records for the requested range, run in parallel, so a corrected record corrects the dashboard on the next read. An empty account returns zeros and empty arrays, never sample data.
+- **The dashboard is cached for 30 seconds per user and range**, in memory. The cache is off under `NODE_ENV=test`, where a read has to see a row written a millisecond earlier.
+- **The heatmap has no event collection behind it.** `ARCHITECTURE.md` sketched a `TimelineEvent` collection; the timeline and the heatmap are instead assembled on read from the records themselves, so there is no second copy of the truth to drift. At one person's scale that is cheaper than maintaining an index, and it cannot disagree with the data it shows.
+- **The heatmap window is capped at 400 days**, so `range=all` does not ship 9,000 empty days. `/analytics/heatmap` takes explicit dates for anything older.
+- **Search is a literal substring match per collection**, escaped so a user's `.*` stays three characters. Each collection is queried with the same pattern, bounded by the day range and capped, then the results are merged into one ordered list.
+- **One result shape across nine collections**: `{ entityType, entityId, title, summary, dayKey, link? }`, so a client renders a mixed list without knowing which collection a row came from.
+- **Paging is a cursor over `(dayKey, entityType, entityId)`**, not an offset, so a row inserted between two requests cannot duplicate or skip a result.
+- **Exports stream.** JSON is one envelope written document by document from a Mongoose cursor; CSV is one collection at a time with its column order sent in `X-Export-Columns`, because a spreadsheet import should not have to guess.
+- **CSV is one collection per file.** Merging collections into one sheet would mean inventing a superset of columns; the JSON envelope is the multi-collection format.
+- **Skills and goals export in full** rather than by date, because neither has a single day that represents it.
+
 ## Deliberately not here yet
 
-The read layer the frontend needs (dashboard aggregation, heatmap, universal search, timeline, JSON and CSV export) and the public API. Those are phase 8, per `ARCHITECTURE.md`.
+The public read-only API (`/public/v1/*` per `API.md` §4.3) and the frontend. Those are the last two phases.
