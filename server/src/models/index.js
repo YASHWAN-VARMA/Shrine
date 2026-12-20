@@ -7,5 +7,7 @@ const Session = require('./Session');
 const Habit = require('./Habit');
 const HabitEntry = require('./HabitEntry');
 const DailyLog = require('./DailyLog');
+const Platform = require('./Platform');
+const PlatformActivity = require('./PlatformActivity');
 
-module.exports = { User, Session, Habit, HabitEntry, DailyLog };
+module.exports = { User, Session, Habit, HabitEntry, DailyLog, Platform, PlatformActivity };
