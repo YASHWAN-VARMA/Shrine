@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   AuthResponse,
+  Dashboard,
   DailyLog,
   DashboardToday,
   Habit,
@@ -24,6 +25,7 @@ export const authApi = {
 
 export const dashboardApi = {
   today: () => api.get<DashboardToday>('/dashboard?range=today'),
+  get: (range: 'today' | 'week' | 'month' | 'all') => api.get<Dashboard>('/dashboard?range=' + range),
 };
 
 export const journalApi = {
