@@ -14,6 +14,9 @@ export default {
         ink: 'var(--ink)',
         muted: 'var(--muted)',
         accent: 'var(--accent)',
+        'accent-strong': 'var(--accent-strong)',
+        'accent-soft': 'var(--accent-soft)',
+        'on-accent': 'var(--on-accent)',
         danger: 'var(--danger)',
       },
       spacing: {
@@ -37,7 +40,7 @@ export default {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
-        prose: ['14px', { lineHeight: '22px' }],
+        prose: ['15px', { lineHeight: '24px' }],
         data: ['13px', { lineHeight: '18px' }],
         metric: ['26px', { lineHeight: '30px' }],
       },
