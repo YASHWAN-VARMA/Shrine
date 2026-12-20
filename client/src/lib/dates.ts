@@ -57,3 +57,9 @@ export function percent(value: number | null): string {
   if (value === null || Number.isNaN(value)) return '—';
   return Math.round(value * 100) + '%';
 }
+
+// "1 status change" / "3 status changes": a count next to a noun reads as a bug when it
+// says "1 status changes".
+export function count(value: number, singular: string, plural?: string): string {
+  return value + ' ' + (value === 1 ? singular : (plural ?? singular + 's'));
+}
