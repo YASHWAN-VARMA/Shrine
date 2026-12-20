@@ -1,4 +1,4 @@
-# LifeOS
+# Shrine
 
 A private, long-lived record of one person's work: daily journals, habits, platform activity, skills, learning, competitive programming, open-source contributions, projects, achievements and goals. Built to be used every day for years, and later to feed a public portfolio through a read-only API.
 
