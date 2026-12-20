@@ -11,6 +11,9 @@ const skillRoutes = require('./skill.routes');
 const learningRoutes = require('./learning.routes');
 const cpRoutes = require('./cp.routes');
 const opensourceRoutes = require('./opensource.routes');
+const projectRoutes = require('./project.routes');
+const achievementRoutes = require('./achievement.routes');
+const goalRoutes = require('./goal.routes');
 
 const router = express.Router();
 
@@ -28,5 +31,8 @@ router.use('/api/v1/skills', requireAuth, skillRoutes);
 router.use('/api/v1/learning', requireAuth, learningRoutes);
 router.use('/api/v1/cp', requireAuth, cpRoutes);
 router.use('/api/v1/opensource', requireAuth, opensourceRoutes);
+router.use('/api/v1/projects', requireAuth, projectRoutes);
+router.use('/api/v1/achievements', requireAuth, achievementRoutes);
+router.use('/api/v1/goals', requireAuth, goalRoutes);
 
 module.exports = router;
