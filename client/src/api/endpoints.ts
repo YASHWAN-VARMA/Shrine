@@ -2,6 +2,11 @@ import { api } from './client';
 import type {
   AuthResponse,
   Dashboard,
+  LearningRecord,
+  LearningStatus,
+  Platform,
+  Skill,
+  SkillStatus,
   DailyLog,
   DashboardToday,
   Habit,
@@ -58,4 +63,40 @@ export const habitsApi = {
     api.put<HabitEntry>('/habits/' + habitId + '/entries/' + dayKey, body),
   clearEntry: (habitId: string, dayKey: string) =>
     api.delete<{ removed: boolean }>('/habits/' + habitId + '/entries/' + dayKey),
+};
+
+export const platformsApi = {
+  list: (includeArchived = false) =>
+    api.get<{ data: Platform[] }>('/platforms' + (includeArchived ? '?includeArchived=true' : '')),
+  create: (body: { name: string; kind?: string; module?: string; url?: string | null; handle?: string | null }) =>
+    api.post<Platform>('/platforms', body),
+  archive: (id: string) => api.post<Platform>('/platforms/' + id + '/archive'),
+  unarchive: (id: string) => api.post<Platform>('/platforms/' + id + '/unarchive'),
+};
+
+export const skillsApi = {
+  list: (params: { category?: string; status?: string } = {}) => {
+    const search = new URLSearchParams();
+    if (params.category) search.set('category', params.category);
+    if (params.status) search.set('status', params.status);
+    const query = search.toString();
+    return api.get<{ data: Skill[] }>('/skills' + (query ? '?' + query : ''));
+  },
+  create: (body: { name: string; category?: string; proficiency?: number }) =>
+    api.post<Skill>('/skills', body),
+  changeStatus: (id: string, body: { status: SkillStatus; note?: string | null }) =>
+    api.post<Skill>('/skills/' + id + '/status', body),
+};
+
+export const learningApi = {
+  list: (params: { status?: string } = {}) => {
+    const search = new URLSearchParams();
+    if (params.status) search.set('status', params.status);
+    const query = search.toString();
+    return api.get<{ data: LearningRecord[] }>('/learning' + (query ? '?' + query : ''));
+  },
+  create: (body: { topic: string; status?: string; goal?: string | null }) =>
+    api.post<LearningRecord>('/learning', body),
+  changeStatus: (id: string, body: { status: LearningStatus; note?: string | null }) =>
+    api.post<LearningRecord>('/learning/' + id + '/status', body),
 };
