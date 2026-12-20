@@ -1,6 +1,6 @@
 # Shrine client
 
-React + TypeScript + Vite + Tailwind. This is the first frontend phase: the shell, auth, and the two daily-use screens (Journal and Habits). Every other module has a route that says plainly it is not built yet.
+React + TypeScript + Vite + Tailwind + Recharts. Built so far: the shell, auth, the dashboard, and the two daily-use screens (Journal and Habits). Every other module has a route that says plainly it is not built yet.
 
 ## Running it
 
@@ -22,8 +22,8 @@ npm run build
 ```
 src/
 ├── api/          client.ts (fetch wrapper, token, refresh), endpoints.ts (one function per endpoint), types.ts (DTOs mirrored from API.md)
-├── components/   ui.tsx (Button, Input, Field, Card, Badge, Metric, EmptyState, ErrorState), layout.tsx (AppShell, Sidebar, PageHeader)
-├── features/     auth/LoginPage, journal/JournalPage, habits/HabitsPage
+├── components/   ui.tsx (Button, Input, Field, Card, Badge, Metric, EmptyState, ErrorState), layout.tsx (AppShell, Sidebar, PageHeader), charts.tsx (BarCard, LineCard, Heatmap)
+├── features/     auth/LoginPage, dashboard/DashboardPage, journal/JournalPage, habits/HabitsPage
 ├── hooks/        useToday.ts
 ├── lib/          dates.ts (day-key arithmetic, IST-safe formatting)
 ├── routes/       AppRoutes.tsx
@@ -39,8 +39,10 @@ src/
 - **No fake numbers anywhere.** A screen renders what the API returned or an empty state. There is no placeholder statistic, no sample chart, and no seeded demo data in the client.
 - **The design tokens are CSS variables** in `styles/index.css`, mapped into Tailwind. Dark by default, one accent, two data type sizes, a 4px spacing scale, and no animation beyond a 120ms transition.
 - **Screens that do not exist yet say so.** The sidebar shows every module from the architecture, muted, and its route explains that the API exists and the screen lands next. A blank page that looks like a bug is worse than a sentence.
+- **Chart colours are literals, not CSS variables.** An SVG presentation attribute does not reliably resolve `var(--token)`, and a bar painted black on a dark surface reads as a broken chart. The three values in `charts.tsx` mirror `styles/index.css`, and animation is off so a screenshot never catches a chart mid-draw.
+- **The dashboard has no local arithmetic.** Every figure, the range boundaries and the heatmap come from `GET /api/v1/dashboard`; the screen formats and lays them out.
 - **No database logic, and no data shaping that belongs on the server.** The client formats what it receives; streaks, rates, counts and ranges are all computed by the API.
 
 ## Next
 
-The remaining screens (Platforms, Skills, Learning, Competitive, Open source, Projects, Achievements, Goals, Analytics, Settings), the dashboard screen, and the Recharts wrappers, then the public portfolio pages.
+The remaining screens (Platforms, Skills, Learning, Competitive, Open source, Projects, Achievements, Goals, Analytics, Settings), then the public portfolio pages.
