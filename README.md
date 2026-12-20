@@ -6,7 +6,7 @@ Stack: React + TypeScript + Vite + Tailwind on the frontend, Node.js + Express (
 
 ## Status
 
-**Phase 8: the backend is complete.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer: dashboard, analytics, search, timeline and exports. 127 tests pass against an in-memory MongoDB. The public API and the frontend are next.
+**The backend is complete and the client shell is up.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer: dashboard, analytics, search, timeline and exports. 127 tests pass against an in-memory MongoDB. The client has the app shell, sign-in, and the two daily-use screens, Journal and Habits; the remaining screens and the public API are next.
 
 The design documents came first and are still the contract:
 
@@ -24,7 +24,7 @@ The design documents came first and are still the contract:
 
 ## Next phases
 
-The frontend shell and screens, then the public read-only API and the portfolio handoff. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
+The remaining screens (Platforms, Skills, Learning, Competitive, Open source, Projects, Achievements, Goals, Analytics, Settings) and the dashboard, then the public read-only API and the portfolio handoff. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
 
 ## Running it
 
@@ -36,3 +36,11 @@ npm run dev
 ```
 
 Create the single account once with `npm run create-user -- --email you@example.com --display-name "Yash"`; registration closes after that. `server/README.md` lists every endpoint.
+
+```bash
+cd client
+npm install
+npm run dev               # http://localhost:5173, proxying /api to the server
+```
+
+The client is dark by default, keeps its access token in memory, and shows an honest placeholder for screens that are not built yet.
