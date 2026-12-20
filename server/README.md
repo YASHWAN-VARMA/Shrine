@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 5 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry with generic activity, and skills and learning with append-only histories. Competitive programming, open source, projects, achievements and goals are later phases.
+CommonJS Express service for Shrine. This is phase 6 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, and competitive programming and open source. Projects, achievements, goals, the read layer and the public API are later phases.
 
 ## What runs today
 
@@ -92,6 +92,30 @@ CommonJS Express service for Shrine. This is phase 5 of the build: the server sk
 | `POST`, `PATCH`, `DELETE /api/v1/learning/:id/milestones` | Dated milestones |
 | `DELETE /api/v1/learning/:id` | Soft delete |
 
+### Competitive programming
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/cp/problems?platformId&difficulty&topic&from&to` | Problems, cursor paged |
+| `POST /api/v1/cp/problems` | Records a solved problem; `409 DUPLICATE` names the existing record |
+| `GET`, `PATCH`, `DELETE /api/v1/cp/problems/:id` | One problem |
+| `GET /api/v1/cp/contests?platformId&from&to` | Contests, cursor paged |
+| `POST /api/v1/cp/contests` | Records a contest; the rating change is computed, never accepted |
+| `GET`, `PATCH`, `DELETE /api/v1/cp/contests/:id` | One contest |
+| `GET /api/v1/cp/stats?from&to` | Problems over time, by difficulty, by topic, rating series, platform activity, totals |
+
+### Open source
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET`, `POST /api/v1/opensource/programmes` | Programmes, with organisation counts |
+| `GET`, `PATCH`, `DELETE /api/v1/opensource/programmes/:id` | One programme; deletion refused while organisations exist |
+| `GET`, `POST /api/v1/opensource/organisations` | Organisations, filtered by programme and status |
+| `GET`, `PATCH`, `DELETE /api/v1/opensource/organisations/:id` | One organisation; deletion refused while contributions exist |
+| `GET`, `POST /api/v1/opensource/contributions` | Contributions, filtered by organisation, programme, kind and dates |
+| `GET`, `PATCH`, `DELETE /api/v1/opensource/contributions/:id` | One contribution |
+| `GET /api/v1/opensource/stats?from&to` | Counts by kind, programme and organisation, and merged PRs per day |
+
 ## Running it
 
 ```bash
@@ -113,7 +137,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-74 tests, run against an in-memory MongoDB. Beyond the auth, day-key, habit, journal and platform coverage already listed, phase 5 adds: a skill seeded with one history entry, a plain `PATCH` refusing `status`, status changes appending rather than overwriting, a change to the current status refused with `422 SAME_STATUS`, a timeline merging status changes and milestones in date order, milestone edit and delete, category and status filters with an unknown status rejected, a learning topic whose `PATCH` status becomes a history entry, the dedicated status endpoint, learning milestone add/edit/remove, an unknown status and an impossible date rejected, and another account's skill or topic returning 404.
+92 tests, run against an in-memory MongoDB. Phase 6 adds: a problem recorded once with the duplicate refused and the existing id returned, a deliberate revisit stored under its own key, the rating change computed from before and after, the same contest refused twice, chart-ready stats (problems over time with a running total, by difficulty, by topic, rating series, platform activity), difficulty and topic filters, an unknown platform and an impossible date rejected, a contribution keeping the organisation and programme names after a rename, duplicate dedupe keys refused, contribution stats by kind, programme and organisation, and programme and organisation deletion refused while children exist.
 
 ## How it is put together
 
@@ -164,6 +188,21 @@ route → validate (zod) → requireAuth → controller → service → reposito
 - **The timeline is assembled on read** from status changes plus milestones, sorted by day, so it cannot drift from the records behind it.
 - **A same-status change is refused** with `422 SAME_STATUS` rather than silently adding a duplicate entry to the history.
 
+## Competitive programming and open source decisions
+
+- **One home for problems and contests.** `CompetitiveProgrammingRecord` and `ContestRecord` are the only collections where these are counted, which is what the spec asked for and what stops double counting across platform fields and the dashboard.
+- **Identity is a computed key.** A problem is `platform:problem-slug`, a contest is `platform:contest-slug`, both unique per account. A deliberate re-solve sets `isRevisit`, which folds the day into the key so it is a new record rather than a duplicate.
+- **The rating change is derived**, recomputed from before and after on every write, and rejected if a client sends it.
+- **Difficulty has two forms**: the platform's own label, and a 1 to 10 rank so one chart can compare LeetCode and CodeChef.
+- **The rating series is the contest collection**, sorted by day. There is no separate rating table to drift.
+- **Open source is three levels**: programme, organisation, contribution. An organisation belongs to one programme, because application status, mentors and result are per programme per organisation.
+- **Contributions snapshot the organisation and programme names**, so renaming an organisation never rewrites what was contributed to at the time.
+
+## Two bugs worth recording
+
+1. A Mongo text index treats a field named `language` as its language override, so every problem write failed with `found language override field in document with non-string type`. The index now sets `language_override: 'textLanguage'`.
+2. A compound sparse unique index still indexes documents where only one of its fields exists, so a second contribution with no `dedupeKey` collided on `(userId, null)`. Both dedupe indexes are now partial on the key actually being a string.
+
 ## Deliberately not here yet
 
-Competitive programming, open source, projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 6 to 8, in that order, per `ARCHITECTURE.md`.
+Projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 7 and 8, in that order, per `ARCHITECTURE.md`.
