@@ -153,16 +153,34 @@ describe('habits', () => {
     expect(streak.body.current).toBe(2);
   });
 
-  it('marks a past day with no entry as missed', async () => {
+  it('does not count days before the habit existed as missed', async () => {
     const { auth } = await withAuth();
     await auth(request(app).post('/api/v1/habits')).send({ name: 'Wake up at 5' });
 
     const stats = await auth(
       request(app).get('/api/v1/habits/stats?from=' + twoDaysAgo + '&to=' + yesterday)
     );
-    expect(stats.body.habits[0].missed).toBe(2);
-    expect(stats.body.habits[0].completed).toBe(0);
-    expect(stats.body.habits[0].completionRate).toBe(0);
+    // The habit was created today, so it was never scheduled on those days. Counting them
+    // as misses would put a number on screen that looks like a fact and is not one.
+    expect(stats.body.habits[0].scheduled).toBe(0);
+    expect(stats.body.habits[0].missed).toBe(0);
+    expect(stats.body.habits[0].completionRate).toBeNull();
+  });
+
+  it('marks a past scheduled day with no entry as missed once the habit existed', async () => {
+    const { auth } = await withAuth();
+    const habit = await auth(request(app).post('/api/v1/habits')).send({ name: 'Wake up at 5' });
+    // A backfilled entry is proof the habit was active that day, so the window starts there.
+    await auth(
+      request(app).put('/api/v1/habits/' + habit.body._id + '/entries/' + twoDaysAgo)
+    ).send({ status: 'completed' });
+
+    const stats = await auth(
+      request(app).get('/api/v1/habits/stats?from=' + twoDaysAgo + '&to=' + yesterday)
+    );
+    expect(stats.body.habits[0].scheduled).toBe(2);
+    expect(stats.body.habits[0].completed).toBe(1);
+    expect(stats.body.habits[0].missed).toBe(1);
   });
 
   it('rejects a malformed day key and an unknown field', async () => {
