@@ -1,15 +1,5 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { useEffect, useRef, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
 import type { HeatmapDay } from '@/api/types';
 import { formatShortDay } from '@/lib/dates';
 
@@ -29,6 +19,34 @@ const tooltipStyle = {
   color: 'var(--ink)',
 };
 
+// Charts are measured here rather than by Recharts' ResponsiveContainer, which reports a
+// width of 0 on its first pass and draws nothing until a later frame: a capture, or a
+// person who scrolls fast, sees an empty panel. This measures synchronously on mount and
+// then tracks the element, so the series is drawn in the same frame the container has a
+// width.
+function useMeasuredWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    // A zero is never accepted: a layout pass during a resize (or a mount before styles
+    // land) reports 0 for one frame, and letting that through unmounts the chart for good,
+    // because no later event fires once the width is back to what it already was.
+    const measure = () => {
+      const next = element.clientWidth;
+      if (next > 0) setWidth(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, width };
+}
+
 export function BarCard({
   data,
   xKey,
@@ -42,17 +60,19 @@ export function BarCard({
   height?: number;
   color?: string;
 }) {
+  const { ref, width } = useMeasuredWidth<HTMLDivElement>();
+
   return (
-    <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+    <div ref={ref} style={{ height }}>
+      {width > 0 ? (
+        <BarChart width={width} height={height} data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#171d24' }} />
           <Bar dataKey={yKey} fill={color} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
         </BarChart>
-      </ResponsiveContainer>
+      ) : null}
     </div>
   );
 }
@@ -68,17 +88,19 @@ export function LineCard({
   yKey: string;
   height?: number;
 }) {
+  const { ref, width } = useMeasuredWidth<HTMLDivElement>();
+
   return (
-    <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+    <div ref={ref} style={{ height }}>
+      {width > 0 ? (
+        <LineChart width={width} height={height} data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip contentStyle={tooltipStyle} />
           <Line type="monotone" dataKey={yKey} stroke={ACCENT} strokeWidth={2} dot={false} isAnimationActive={false} />
         </LineChart>
-      </ResponsiveContainer>
+      ) : null}
     </div>
   );
 }
