@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trophy } from 'lucide-react';
 import { cpApi, platformsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
+import type { Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay, percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { BarCard, LineCard } from '@/components/charts';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner, VisibilitySelect } from '@/components/ui';
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'unrated'] as const;
 const WINDOW_DAYS = 90;
@@ -45,6 +46,17 @@ export function CompetitivePage() {
   const cpPlatforms = (platforms.data?.data ?? []).filter(
     (platform) => platform.module === 'cp' || platform.kind === 'competitive'
   );
+
+  const setContestVisibility = useMutation({
+    mutationFn: (input: { id: string; visibility: Visibility }) =>
+      cpApi.setContestVisibility(input.id, input.visibility),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+  });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['cp-stats'] });
@@ -186,24 +198,32 @@ export function CompetitivePage() {
               ) : (
                 <ul className="flex flex-col gap-2">
                   {(contests.data?.data ?? []).map((contest) => (
-                    <li key={contest._id} className="flex items-center justify-between gap-3">
-                      <span className="min-w-0">
-                        <span className="block truncate text-prose">{contest.name}</span>
-                        <span className="text-data text-muted">
-                          {contest.platformName} · {formatDay(contest.dayKey)}
-                          {contest.rank ? ' · rank ' + contest.rank : ''}
+                    <li key={contest._id} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="truncate text-prose">{contest.name}</span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          {contest.ratingDelta !== null ? (
+                            <span
+                              className={
+                                'tabular text-data ' + (contest.ratingDelta >= 0 ? 'text-accent' : 'text-danger')
+                              }
+                            >
+                              {contest.ratingDelta > 0 ? '+' : ''}
+                              {contest.ratingDelta}
+                            </span>
+                          ) : null}
+                          <VisibilitySelect
+                            value={contest.visibility}
+                            label={'Visibility for ' + contest.name}
+                            disabled={setContestVisibility.isPending}
+                            onChange={(visibility) => setContestVisibility.mutate({ id: contest._id, visibility })}
+                          />
                         </span>
+                      </div>
+                      <span className="text-data text-muted">
+                        {contest.platformName} · {formatDay(contest.dayKey)}
+                        {contest.rank ? ' · rank ' + contest.rank : ''}
                       </span>
-                      {contest.ratingDelta !== null ? (
-                        <span
-                          className={
-                            'tabular text-data ' + (contest.ratingDelta >= 0 ? 'text-accent' : 'text-danger')
-                          }
-                        >
-                          {contest.ratingDelta > 0 ? '+' : ''}
-                          {contest.ratingDelta}
-                        </span>
-                      ) : null}
                     </li>
                   ))}
                 </ul>
