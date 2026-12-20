@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 4 of the build: the server skeleton, authentication, the habit and journal spine, and the platform registry with generic activity. Skills, learning, competitive programming, open source, projects, achievements and goals are later phases.
+CommonJS Express service for Shrine. This is phase 5 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry with generic activity, and skills and learning with append-only histories. Competitive programming, open source, projects, achievements and goals are later phases.
 
 ## What runs today
 
@@ -67,6 +67,31 @@ CommonJS Express service for Shrine. This is phase 4 of the build: the server sk
 | `PATCH /api/v1/platforms/activities/:activityId` | Merges values by key rather than replacing them |
 | `DELETE /api/v1/platforms/activities/:activityId` | Soft delete |
 
+### Skills
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/skills?category&status&visibility` | Skills, filtered |
+| `POST /api/v1/skills` | Creates a skill; the first status entry is seeded |
+| `GET /api/v1/skills/:id` | Skill with its milestones |
+| `PATCH /api/v1/skills/:id` | Everything except status, which has its own endpoint |
+| `POST /api/v1/skills/:id/status` | Appends a status change to the history |
+| `GET /api/v1/skills/:id/timeline` | Status changes and milestones, in date order |
+| `POST`, `PATCH`, `DELETE /api/v1/skills/:id/milestones` | Dated progress steps |
+| `DELETE /api/v1/skills/:id` | Soft delete |
+
+### Learning
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/learning?status&skillId` | Topics, filtered |
+| `POST /api/v1/learning` | Creates a topic with its first status entry |
+| `GET /api/v1/learning/:id` | One topic |
+| `PATCH /api/v1/learning/:id` | Updates fields; a new `status` here is recorded as a change, not an overwrite |
+| `POST /api/v1/learning/:id/status` | The dedicated status change |
+| `POST`, `PATCH`, `DELETE /api/v1/learning/:id/milestones` | Dated milestones |
+| `DELETE /api/v1/learning/:id` | Soft delete |
+
 ## Running it
 
 ```bash
@@ -88,7 +113,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-58 tests, run against an in-memory MongoDB, covering: registration open then permanently closed, password policy and unknown-field rejection, login success and failure with identical answers for unknown email and wrong password, lockout after five failures, protected routes with missing and malformed tokens, profile updates limited to whitelisted fields, refresh rotation, refresh reuse revoking the whole token family, logout, password change revoking every session and every older access token, the 404 error shape, day-key arithmetic across timezones and a DST boundary, habit slug stability, one entry per habit per day however often it is submitted, a renamed habit keeping its old name in past entries, a habit with entries refusing deletion and archiving instead, occasional habits never counting as missed, completion and streaks computed from entries, another account's habit returning 404, journal idempotent saves, mood bounds, cursor paging, the calendar summary, a soft-deleted day being writable again, platform field keys derived from labels with duplicates refused, activity values validated for required, unknown, wrong-type and out-of-range enum values, a renamed field keeping its old label on past records, a retired field refusing new entries while old values stay readable, duplicate dedupe keys refused with the existing id, partial updates merging values, and a platform with activity refusing deletion.
+74 tests, run against an in-memory MongoDB. Beyond the auth, day-key, habit, journal and platform coverage already listed, phase 5 adds: a skill seeded with one history entry, a plain `PATCH` refusing `status`, status changes appending rather than overwriting, a change to the current status refused with `422 SAME_STATUS`, a timeline merging status changes and milestones in date order, milestone edit and delete, category and status filters with an unknown status rejected, a learning topic whose `PATCH` status becomes a history entry, the dedicated status endpoint, learning milestone add/edit/remove, an unknown status and an impossible date rejected, and another account's skill or topic returning 404.
 
 ## How it is put together
 
@@ -131,6 +156,14 @@ route → validate (zod) → requireAuth → controller → service → reposito
 - **Dedupe keys are optional but unique per account**, so an importer can be written later without inventing a second identity for the same act.
 - **`npm run seed-catalog <userId>`** creates the four platforms from the spec with their fields. Definitions only, no records, no counts.
 
+## Skill and learning decisions
+
+- **Status is append-only.** `Skill.status` is the current value and `statusHistory` is the record. `PATCH` rejects `status` outright, so the only way to move a skill is `POST /:id/status`, which writes both in one document update. A learning topic accepts `status` in a `PATCH` but records it as a history entry, not an overwrite.
+- **Proficiency is a self-rating, never derived.** Zero to five, set by hand. Nothing infers mastery from time spent, which is what the spec asked for.
+- **Milestones are separate records for skills**, because a skill's timeline is the point and it grows; they are embedded for a learning topic, where there are only ever a few.
+- **The timeline is assembled on read** from status changes plus milestones, sorted by day, so it cannot drift from the records behind it.
+- **A same-status change is refused** with `422 SAME_STATUS` rather than silently adding a duplicate entry to the history.
+
 ## Deliberately not here yet
 
-Skills, learning, competitive programming, open source, projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 5 to 8, in that order, per `ARCHITECTURE.md`.
+Competitive programming, open source, projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 6 to 8, in that order, per `ARCHITECTURE.md`.
