@@ -81,7 +81,7 @@ function ScorePicker({
             className={
               'tabular h-8 w-8 rounded-control border text-data transition ' +
               (value === score
-                ? 'border-accent bg-accent/15 text-ink'
+                ? 'border-accent bg-accent text-[#0b0d10]'
                 : 'border-line text-muted hover:border-accent/40 hover:text-ink')
             }
             aria-pressed={value === score}
@@ -218,7 +218,7 @@ export function JournalPage() {
 
             <Field label="How it went" hint="The long form. Nothing is summarised for you.">
               <Textarea
-                rows={6}
+                rows={5}
                 value={draft.description}
                 onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
               />
