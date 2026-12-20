@@ -127,6 +127,8 @@ export const cpApi = {
     api.get<{ data: CpProblem[] }>('/cp/problems?from=' + from + '&to=' + to + '&limit=' + limit),
   contests: (from: string, to: string, limit = 10) =>
     api.get<{ data: Contest[] }>('/cp/contests?from=' + from + '&to=' + to + '&limit=' + limit),
+  setContestVisibility: (id: string, visibility: Visibility) =>
+    api.patch<Contest>('/cp/contests/' + id, { visibility }),
   recordProblem: (body: {
     platformId: string;
     problemName: string;
