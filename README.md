@@ -49,6 +49,8 @@ The portfolio front end that consumes the public API, and a first real backup st
 
 ## Running it
 
+`bash start.sh` does all of this. To run the pieces yourself:
+
 ```bash
 cd server
 cp .env.example .env      # then fill JWT_SECRET and IP_HASH_PEPPER
@@ -64,4 +66,4 @@ npm install
 npm run dev               # http://localhost:5173, proxying /api to the server
 ```
 
-The client is dark by default, keeps its access token in memory, and shows an honest placeholder for screens that are not built yet.
+The client is dark by default and keeps its access token in memory only; the refresh token is an httpOnly cookie the JavaScript never sees.
