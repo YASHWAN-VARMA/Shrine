@@ -4,6 +4,16 @@ A private, long-lived record of one person's work: daily journals, habits, platf
 
 Stack: React + TypeScript + Vite + Tailwind on the frontend, Node.js + Express (CommonJS) + MongoDB/Mongoose on the backend, Recharts for charts, Lucide for icons.
 
+## Quickstart
+
+```bash
+git clone https://github.com/YASHWAN-VARMA/Shrine.git && cd Shrine
+npm install --prefix server && npm install --prefix client
+bash start.sh
+```
+
+`start.sh` checks Node and MongoDB, writes `server/.env` with generated secrets if it is missing, starts the database, creates the one account, then starts the API and the client and prints the URL and the password it made. Press Ctrl+C to stop everything.
+
 ## Status
 
 **The backend is complete and the client shell is up.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer: dashboard, analytics, search, timeline and exports. 127 tests pass against an in-memory MongoDB. The client has the app shell, sign-in, and the two daily-use screens, Journal and Habits; the remaining screens and the public API are next.
