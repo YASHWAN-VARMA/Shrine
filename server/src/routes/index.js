@@ -9,6 +9,8 @@ const dailyLogRoutes = require('./dailyLog.routes');
 const platformRoutes = require('./platform.routes');
 const skillRoutes = require('./skill.routes');
 const learningRoutes = require('./learning.routes');
+const cpRoutes = require('./cp.routes');
+const opensourceRoutes = require('./opensource.routes');
 
 const router = express.Router();
 
@@ -24,5 +26,7 @@ router.use('/api/v1/daily-logs', requireAuth, dailyLogRoutes);
 router.use('/api/v1/platforms', requireAuth, platformRoutes);
 router.use('/api/v1/skills', requireAuth, skillRoutes);
 router.use('/api/v1/learning', requireAuth, learningRoutes);
+router.use('/api/v1/cp', requireAuth, cpRoutes);
+router.use('/api/v1/opensource', requireAuth, opensourceRoutes);
 
 module.exports = router;
