@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { CalendarDays } from 'lucide-react';
 import { useAuth } from '@/store/auth';
 import { ApiRequestError } from '@/api/client';
-import { Button, Field, Input } from '@/components/ui';
+import { Button, Card, Field, Input } from '@/components/ui';
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -24,16 +25,23 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center px-4">
+    <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <h1 className="text-lg font-semibold tracking-tight">Shrine</h1>
-        <p className="mt-1 text-prose text-muted">
-          One private account. Registration is closed, so sign in with the account created on the
-          server.
-        </p>
+        <div className="mb-6 flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-control border border-accent/40 text-accent">
+            <CalendarDays className="h-4 w-4" />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">Shrine</span>
+        </div>
 
-        <form className="mt-6 flex flex-col gap-3" onSubmit={onSubmit}>
-          <Field label="Email">
+        <Card className="p-5">
+          <h1 className="text-prose font-medium text-ink">Sign in</h1>
+          <p className="mt-1 text-data text-muted">
+            One private account. Registration is closed, so use the account created on the server.
+          </p>
+
+          <form className="mt-5 flex flex-col gap-3" onSubmit={onSubmit}>
+            <Field label="Email">
             <Input
               type="email"
               autoComplete="username"
@@ -42,7 +50,7 @@ export function LoginPage() {
               required
             />
           </Field>
-          <Field label="Password">
+            <Field label="Password">
             <Input
               type="password"
               autoComplete="current-password"
@@ -52,12 +60,17 @@ export function LoginPage() {
             />
           </Field>
 
-          {error ? <p className="text-data text-danger">{error}</p> : null}
+            {error ? <p className="text-data text-danger">{error}</p> : null}
 
-          <Button type="submit" loading={busy} className="mt-1">
-            Sign in
-          </Button>
-        </form>
+            <Button type="submit" loading={busy} className="mt-2">
+              Sign in
+            </Button>
+          </form>
+        </Card>
+
+        <p className="mt-4 text-center text-data text-muted/80">
+          Your journal, habits and history stay on your own server.
+        </p>
       </div>
     </div>
   );
