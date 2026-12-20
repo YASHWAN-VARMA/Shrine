@@ -9,5 +9,19 @@ const HabitEntry = require('./HabitEntry');
 const DailyLog = require('./DailyLog');
 const Platform = require('./Platform');
 const PlatformActivity = require('./PlatformActivity');
+const Skill = require('./Skill');
+const SkillMilestone = require('./SkillMilestone');
+const LearningRecord = require('./LearningRecord');
 
-module.exports = { User, Session, Habit, HabitEntry, DailyLog, Platform, PlatformActivity };
+module.exports = {
+  User,
+  Session,
+  Habit,
+  HabitEntry,
+  DailyLog,
+  Platform,
+  PlatformActivity,
+  Skill,
+  SkillMilestone,
+  LearningRecord,
+};
