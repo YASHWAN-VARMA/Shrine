@@ -12,6 +12,11 @@ const PlatformActivity = require('./PlatformActivity');
 const Skill = require('./Skill');
 const SkillMilestone = require('./SkillMilestone');
 const LearningRecord = require('./LearningRecord');
+const CompetitiveProgrammingRecord = require('./CompetitiveProgrammingRecord');
+const ContestRecord = require('./ContestRecord');
+const OpenSourceProgramme = require('./OpenSourceProgramme');
+const Organisation = require('./Organisation');
+const Contribution = require('./Contribution');
 
 module.exports = {
   User,
@@ -24,4 +29,9 @@ module.exports = {
   Skill,
   SkillMilestone,
   LearningRecord,
+  CompetitiveProgrammingRecord,
+  ContestRecord,
+  OpenSourceProgramme,
+  Organisation,
+  Contribution,
 };
