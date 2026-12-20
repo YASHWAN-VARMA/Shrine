@@ -1,0 +1,139 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import type { HeatmapDay } from '@/api/types';
+import { formatShortDay } from '@/lib/dates';
+
+// One theme for every chart, so nothing on a page can drift out of the palette. The
+// series colours are literals rather than `var(--token)`: an SVG presentation attribute
+// does not reliably resolve a CSS variable, and a bar painted black on a dark surface is
+// a chart that looks broken. These values mirror styles/index.css.
+const AXIS = { stroke: '#97a3b4', fontSize: 11 };
+const GRID = '#232b35';
+const ACCENT = '#7aa2f7';
+
+const tooltipStyle = {
+  background: 'var(--raised)',
+  border: '1px solid var(--line)',
+  borderRadius: 8,
+  fontSize: 12,
+  color: 'var(--ink)',
+};
+
+export function BarCard({
+  data,
+  xKey,
+  yKey,
+  height = 180,
+  color = ACCENT,
+}: {
+  data: Record<string, string | number>[];
+  xKey: string;
+  yKey: string;
+  height?: number;
+  color?: string;
+}) {
+  return (
+    <div style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+          <CartesianGrid stroke={GRID} vertical={false} />
+          <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
+          <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
+          <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#171d24' }} />
+          <Bar dataKey={yKey} fill={color} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function LineCard({
+  data,
+  xKey,
+  yKey,
+  height = 180,
+}: {
+  data: Record<string, string | number>[];
+  xKey: string;
+  yKey: string;
+  height?: number;
+}) {
+  return (
+    <div style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+          <CartesianGrid stroke={GRID} vertical={false} />
+          <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
+          <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Line type="monotone" dataKey={yKey} stroke={ACCENT} strokeWidth={2} dot={false} isAnimationActive={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+// A year of days in columns of a week, the way a contribution graph reads. Quiet days are
+// drawn as an empty cell rather than skipped, so the shape of the year is honest.
+export function Heatmap({ days }: { days: HeatmapDay[] }) {
+  const max = days.reduce((highest, day) => Math.max(highest, day.value), 0);
+  const level = (value: number) => {
+    if (value === 0) return '#171d24';
+    if (max === 0) return '#171d24';
+    const ratio = value / max;
+    if (ratio <= 0.25) return '#26313f';
+    if (ratio <= 0.5) return '#3a5378';
+    if (ratio <= 0.75) return '#5679b4';
+    return '#7aa2f7';
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-1">
+        {days.map((day) => (
+          <span
+            key={day.dayKey}
+            title={
+              formatShortDay(day.dayKey) +
+              ': ' +
+              day.value +
+              ' (journal ' +
+              day.breakdown.journal +
+              ', habits ' +
+              day.breakdown.habits +
+              ', problems ' +
+              day.breakdown.problems +
+              ', contributions ' +
+              day.breakdown.contributions +
+              ')'
+            }
+            style={{ background: level(day.value) }}
+            className="h-3 w-3 rounded-[3px]"
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-2 text-data text-muted">
+        <span>quiet</span>
+        {['#171d24', '#26313f', '#3a5378', '#5679b4', '#7aa2f7'].map(
+          (background) => (
+            <span key={background} style={{ background }} className="h-3 w-3 rounded-[3px]" />
+          )
+        )}
+        <span>busy</span>
+      </div>
+    </div>
+  );
+}
+
+export const chartColors = { accent: ACCENT, grid: GRID, axis: AXIS.stroke };
+export { Cell };
