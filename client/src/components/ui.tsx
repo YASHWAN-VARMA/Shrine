@@ -13,7 +13,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-[#0b0d10] hover:brightness-110 disabled:opacity-40 disabled:saturate-50',
+  primary: 'bg-accent text-on-accent hover:bg-accent-strong disabled:opacity-40 disabled:saturate-50',
   ghost: 'border border-line text-ink hover:bg-raised disabled:opacity-50',
   subtle: 'text-muted hover:text-ink hover:bg-raised disabled:opacity-50',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10 disabled:opacity-50',
@@ -84,7 +84,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'danger' }) {
   const tones = {
     neutral: 'border-line text-muted',
-    accent: 'border-accent/40 text-accent',
+    accent: 'border-accent/45 bg-accent-soft/40 text-accent-strong',
     danger: 'border-danger/40 text-danger',
   } as const;
   return (
