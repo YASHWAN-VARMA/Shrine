@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 8 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer (dashboard, analytics, search, timeline, exports). The public API and the frontend are the last phases.
+CommonJS Express service for Shrine. The server: the skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, competitive programming and open source, projects, achievements and goals, the read layer (dashboard, analytics, search, timeline, exports) and the read-only public API.
 
 ## What runs today
 
@@ -281,4 +281,20 @@ route → validate (zod) → requireAuth → controller → service → reposito
 
 ## Deliberately not here yet
 
-The public read-only API (`/public/v1/*` per `API.md` §4.3) and the frontend. Those are the last two phases.
+## Public API
+
+Mounted at `/public/v1` before `requireAuth`, so no request carries a user. Off unless `PUBLIC_API_ENABLED=true`.
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/public/v1/profile` | handle, display name, headline, bio, links and counts of published records |
+| GET | `/public/v1/skills` | published skills |
+| GET | `/public/v1/projects` | published projects |
+| GET | `/public/v1/projects/:slug` | one published project |
+| GET | `/public/v1/achievements` | published achievements |
+| GET | `/public/v1/contributions` | published open-source contributions |
+| GET | `/public/v1/milestones` | published contest results |
+| GET | `/public/v1/feed` | published items newest first, for a landing page |
+| GET | `/public/v1/share/:slug` | one unlisted item, `no-store` and `noindex` |
+
+The gate in `middleware/publicApi.js` answers `404` while the flag is off, `405` with `Allow: GET` for any other method, and sets the cache and CORS headers. `serializers/public/` names every published field by hand.
