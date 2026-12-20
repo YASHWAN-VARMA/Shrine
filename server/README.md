@@ -1,6 +1,6 @@
 # Shrine API
 
-CommonJS Express service for Shrine. This is phase 6 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, and competitive programming and open source. Projects, achievements, goals, the read layer and the public API are later phases.
+CommonJS Express service for Shrine. This is phase 7 of the build: the server skeleton, authentication, the habit and journal spine, the platform registry, skills and learning, competitive programming and open source, and projects, achievements and goals. The read layer (dashboard, search, exports) and the public API are the last phases.
 
 ## What runs today
 
@@ -116,6 +116,37 @@ CommonJS Express service for Shrine. This is phase 6 of the build: the server sk
 | `GET`, `PATCH`, `DELETE /api/v1/opensource/contributions/:id` | One contribution |
 | `GET /api/v1/opensource/stats?from&to` | Counts by kind, programme and organisation, and merged PRs per day |
 
+### Projects
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/projects?status&technology&visibility` | Projects, filtered |
+| `POST /api/v1/projects` | Creates a project with its first status entry |
+| `GET /api/v1/projects/:id` | Project with its linked achievements |
+| `PATCH /api/v1/projects/:id` | Fields, and a status change appended to the history |
+| `DELETE /api/v1/projects/:id` | Soft delete |
+
+### Achievements
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/achievements?category&visibility&from&to` | Achievements, cursor paged |
+| `POST /api/v1/achievements` | Creates one; the same title on the same day is refused |
+| `POST /api/v1/achievements/:id/visibility` | Private, unlisted or public; unlisted needs a share slug |
+| `GET /api/v1/achievements/suggestions` | Milestones your records already earn, computed and not stored |
+| `POST /api/v1/achievements/from-suggestion` | Accepts one, re-derived from the records at that moment |
+| `GET`, `PATCH`, `DELETE /api/v1/achievements/:id` | One achievement |
+
+### Goals
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/v1/goals?status&scope` | Goals with current value, remaining and percent |
+| `POST /api/v1/goals` | Creates a goal |
+| `PATCH /api/v1/goals/:id` | Fields and status |
+| `POST /api/v1/goals/:id/progress` | Appends a progress entry; reaching the target closes the goal |
+| `GET`, `DELETE /api/v1/goals/:id` | One goal |
+
 ## Running it
 
 ```bash
@@ -137,7 +168,7 @@ npm run create-user -- --email you@example.com --display-name "Yash"
 npm test
 ```
 
-92 tests, run against an in-memory MongoDB. Phase 6 adds: a problem recorded once with the duplicate refused and the existing id returned, a deliberate revisit stored under its own key, the rating change computed from before and after, the same contest refused twice, chart-ready stats (problems over time with a running total, by difficulty, by topic, rating series, platform activity), difficulty and topic filters, an unknown platform and an impossible date rejected, a contribution keeping the organisation and programme names after a rename, duplicate dedupe keys refused, contribution stats by kind, programme and organisation, and programme and organisation deletion refused while children exist.
+108 tests, run against an in-memory MongoDB. Phase 7 adds: a project with a seeded status history, status changes appended rather than overwritten, status and technology filters, another account's project returning 404, the same manual achievement refused twice with the existing id, an unlisted achievement refused without a share slug and accepted with one, a completed project appearing as a suggestion and stored only on accept, the accepted achievement dropping out of the suggestions, accepting a suggestion the records do not earn refused with 422, a goal starting at zero and appending entries, the target closing a goal, a correction made by appending rather than editing, a duplicate goal title refused, and a bad day or missing value refused.
 
 ## How it is put together
 
@@ -203,6 +234,14 @@ route → validate (zod) → requireAuth → controller → service → reposito
 1. A Mongo text index treats a field named `language` as its language override, so every problem write failed with `found language override field in document with non-string type`. The index now sets `language_override: 'textLanguage'`.
 2. A compound sparse unique index still indexes documents where only one of its fields exists, so a second contribution with no `dedupeKey` collided on `(userId, null)`. Both dedupe indexes are now partial on the key actually being a string.
 
+## Project, achievement and goal decisions
+
+- **Status histories are append-only** for projects, so "paused, then finished" stays in the record.
+- **Achievements are deduplicated by a key, not by eyeballing.** A manual one gets `manual:<hash of title and day>`; a generated one gets `rule:<ruleKey>`, which makes the same milestone impossible to create twice no matter how often the generator runs.
+- **Suggestions are computed, never stored.** `GET /achievements/suggestions` reads the problem, contest, merged-PR and completed-project records and returns what those records already earn. Accepting one re-derives the list at that moment, so a rule that no longer holds is refused instead of creating a false achievement.
+- **Visibility lives on the record**, and an unlisted achievement must carry a share slug, because otherwise "unlisted" would be a dead end.
+- **Goal progress is a log.** The current value is the last entry, so a wrong number is corrected by appending a right one, and the mistake stays visible.
+
 ## Deliberately not here yet
 
-Projects, achievements, goals, the dashboard aggregations, exports, and the public API. Those are phases 7 and 8, in that order, per `ARCHITECTURE.md`.
+The read layer the frontend needs (dashboard aggregation, heatmap, universal search, timeline, JSON and CSV export) and the public API. Those are phase 8, per `ARCHITECTURE.md`.
