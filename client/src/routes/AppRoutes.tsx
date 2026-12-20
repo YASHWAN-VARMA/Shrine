@@ -1,0 +1,49 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from '@/store/auth';
+import { AppShell, ComingSoon } from '@/components/layout';
+import { Spinner } from '@/components/ui';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { JournalPage } from '@/features/journal/JournalPage';
+import { HabitsPage } from '@/features/habits/HabitsPage';
+
+// Routes for the screens that exist, and an honest placeholder for the rest. Auth is
+// handled here rather than with a redirect component: while the session is being
+// restored there is nothing to redirect to yet.
+export function AppRoutes() {
+  const { status } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div className="flex h-full items-center justify-center gap-2 text-prose text-muted">
+        <Spinner /> Restoring your session…
+      </div>
+    );
+  }
+
+  if (status === 'signed-out') {
+    return <LoginPage />;
+  }
+
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/journal" replace />} />
+        <Route path="journal" element={<JournalPage />} />
+        <Route path="habits" element={<HabitsPage />} />
+        <Route path="dashboard" element={<ComingSoon title="Dashboard" />} />
+        <Route path="platforms" element={<ComingSoon title="Platforms" />} />
+        <Route path="skills" element={<ComingSoon title="Skills" />} />
+        <Route path="learning" element={<ComingSoon title="Learning" />} />
+        <Route path="competitive" element={<ComingSoon title="Competitive programming" />} />
+        <Route path="open-source" element={<ComingSoon title="Open source" />} />
+        <Route path="projects" element={<ComingSoon title="Projects" />} />
+        <Route path="achievements" element={<ComingSoon title="Achievements" />} />
+        <Route path="goals" element={<ComingSoon title="Goals" />} />
+        <Route path="analytics" element={<ComingSoon title="Analytics" />} />
+        <Route path="settings" element={<ComingSoon title="Settings" />} />
+        <Route path="soon/*" element={<ComingSoon title="Not built yet" />} />
+        <Route path="*" element={<ComingSoon title="Page not found" />} />
+      </Route>
+    </Routes>
+  );
+}
