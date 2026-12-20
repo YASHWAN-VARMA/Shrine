@@ -15,6 +15,9 @@ export interface User {
   email: string;
   displayName: string;
   handle: string | null;
+  publicHeadline: string | null;
+  publicBio: string | null;
+  publicLinks: { label: string; url: string; kind?: string }[];
   timezone: string;
   weekStartsOn: number;
   createdAt: string;
@@ -224,6 +227,8 @@ export interface Skill {
   lastPracticedOn: string | null;
   notes: string | null;
   statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
+  visibility: Visibility;
+  shareSlug: string | null;
 }
 
 export type LearningStatus = 'queued' | 'learning' | 'paused' | 'completed' | 'dropped';
@@ -314,6 +319,8 @@ export interface Contribution {
   dayKey: string;
   mergedOn: string | null;
   mentorName: string | null;
+  visibility: Visibility;
+  shareSlug: string | null;
 }
 
 export interface OpenSourceStats {
@@ -343,6 +350,8 @@ export interface Project {
   role: string | null;
   teamSize: number | null;
   statusHistory: { from: string | null; to: string; changedAt: string; note: string | null }[];
+  visibility: Visibility;
+  shareSlug: string | null;
 }
 
 export type AchievementCategory = 'competitive' | 'opensource' | 'project' | 'learning' | 'skill' | 'award' | 'other';
