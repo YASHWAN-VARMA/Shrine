@@ -6,7 +6,9 @@ Stack: React + TypeScript + Vite + Tailwind on the frontend, Node.js + Express (
 
 ## Status
 
-**Phase 1: design.** No application code yet, by design. The architecture, schema and API are written out for review before implementation starts.
+**Phase 8: the backend is complete.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer: dashboard, analytics, search, timeline and exports. 127 tests pass against an in-memory MongoDB. The public API and the frontend are next.
+
+The design documents came first and are still the contract:
 
 | Document | What it covers |
 | --- | --- |
@@ -22,8 +24,15 @@ Stack: React + TypeScript + Vite + Tailwind on the frontend, Node.js + Express (
 
 ## Next phases
 
-Backend skeleton and auth, then the core data spine (habits, journal, platforms), then the remaining modules, then the read layer (dashboard, stats, search, exports), then the frontend shell and screens, then the public API and portfolio handoff. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
+The frontend shell and screens, then the public read-only API and the portfolio handoff. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
 
-## Running it (once code exists)
+## Running it
 
-Not applicable yet. This phase ships design documents only.
+```bash
+cd server
+cp .env.example .env      # then fill JWT_SECRET and IP_HASH_PEPPER
+npm install
+npm run dev
+```
+
+Create the single account once with `npm run create-user -- --email you@example.com --display-name "Yash"`; registration closes after that. `server/README.md` lists every endpoint.
