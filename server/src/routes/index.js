@@ -14,6 +14,7 @@ const opensourceRoutes = require('./opensource.routes');
 const projectRoutes = require('./project.routes');
 const achievementRoutes = require('./achievement.routes');
 const goalRoutes = require('./goal.routes');
+const insightsRoutes = require('./insights.routes');
 
 const router = express.Router();
 
@@ -34,5 +35,10 @@ router.use('/api/v1/opensource', requireAuth, opensourceRoutes);
 router.use('/api/v1/projects', requireAuth, projectRoutes);
 router.use('/api/v1/achievements', requireAuth, achievementRoutes);
 router.use('/api/v1/goals', requireAuth, goalRoutes);
+
+// Cross-module read paths: dashboard, analytics, search, timeline, export. Mounted at
+// the API root, so each route in the module carries requireAuth itself; a blanket
+// middleware here would turn every unknown /api/v1 path into a 401 instead of a 404.
+router.use('/api/v1', insightsRoutes);
 
 module.exports = router;
