@@ -20,6 +20,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/store/auth';
 import { Button } from '@/components/ui';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 interface NavItem {
   to: string;
@@ -41,10 +42,10 @@ const NAV: NavItem[] = [
   { to: '/competitive', label: 'Competitive', icon: Trophy, ready: true },
   { to: '/open-source', label: 'Open source', icon: GitPullRequest, ready: true },
   { to: '/projects', label: 'Projects', icon: FolderGit2, ready: true },
-  { to: '/achievements', label: 'Achievements', icon: Compass, ready: false },
-  { to: '/goals', label: 'Goals', icon: Target, ready: false },
-  { to: '/analytics', label: 'Analytics', icon: LineChart, ready: false },
-  { to: '/settings', label: 'Settings', icon: Settings, ready: false },
+  { to: '/achievements', label: 'Achievements', icon: Compass, ready: true },
+  { to: '/goals', label: 'Goals', icon: Target, ready: true },
+  { to: '/analytics', label: 'Analytics', icon: LineChart, ready: true },
+  { to: '/settings', label: 'Settings', icon: Settings, ready: true },
 ];
 
 export function Sidebar() {
@@ -98,7 +99,9 @@ export function AppShell() {
       <Sidebar />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-6 py-8">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>
