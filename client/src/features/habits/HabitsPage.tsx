@@ -154,9 +154,10 @@ export function HabitsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1 text-data text-muted">
+                  <div className="flex items-center gap-1 whitespace-nowrap text-data text-muted">
                     <Flame className="h-3.5 w-3.5" />
                     <span className="tabular">{row ? row.streak.current : 0}</span>
+                    <span>{row && row.streak.current === 1 ? 'day streak' : 'days streak'}</span>
                   </div>
 
                   {done ? (
@@ -174,18 +175,18 @@ export function HabitsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a habit</h2>
         <form
-          className="mt-3 flex flex-wrap items-end gap-3"
+          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto_auto_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim()) create.mutate();
           }}
         >
-          <div className="min-w-[180px] flex-1">
+          <div className="min-w-0">
             <Field label="Name">
               <Input
                 value={name}
                 maxLength={80}
-                placeholder="Gym"
+                placeholder="Name of the habit"
                 onChange={(event) => setName(event.target.value)}
               />
             </Field>
