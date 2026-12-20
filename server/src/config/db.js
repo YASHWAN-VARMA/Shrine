@@ -3,12 +3,9 @@
 const mongoose = require('mongoose');
 const env = require('./env');
 const logger = require('./logger');
+const { applyMongooseSettings } = require('./mongooseSettings');
 
-// An unknown field in a filter is an error, not a silent no-op.
-mongoose.set('strictQuery', true);
-// A plain object arriving where a primitive is expected is sanitised instead of being
-// treated as a query operator, which is what blocks NoSQL operator injection.
-mongoose.set('sanitizeFilter', true);
+applyMongooseSettings();
 
 async function connect(uri) {
   if (mongoose.connection.readyState === 1) return mongoose.connection;
