@@ -15,11 +15,16 @@ const projectRoutes = require('./project.routes');
 const achievementRoutes = require('./achievement.routes');
 const goalRoutes = require('./goal.routes');
 const insightsRoutes = require('./insights.routes');
+const publicRoutes = require('./public.routes');
 
 const router = express.Router();
 
 // Ops endpoints sit outside the versioned API: they describe the process, not the data.
 router.use('/', healthRoutes);
+
+// The public API is mounted before requireAuth and carries no user: it reads published
+// records for whoever holds the link, and its own gate decides whether it answers at all.
+router.use('/public/v1', publicRoutes);
 
 router.use('/api/v1/auth', authRoutes);
 
