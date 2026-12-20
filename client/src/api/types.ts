@@ -137,6 +137,51 @@ export interface DashboardToday {
   today: { dayKey: string; hasLog: boolean; mood: number | null; energy: number | null };
 }
 
+export interface HeatmapDay {
+  dayKey: string;
+  value: number;
+  breakdown: {
+    journal: number;
+    habits: number;
+    problems: number;
+    contributions: number;
+    achievements: number;
+  };
+}
+
+export interface Dashboard {
+  range: 'today' | 'week' | 'month' | 'all';
+  from: string;
+  to: string;
+  today: { dayKey: string; hasLog: boolean; mood: number | null; energy: number | null };
+  habits: {
+    scheduled: number;
+    completed: number;
+    missed: number;
+    skipped: number;
+    completionRate: number | null;
+    byHabit: { habitId: string; name: string; scheduled: number; completed: number; streak: number }[];
+  };
+  problems: {
+    solved: number;
+    byDifficulty: Record<string, number>;
+    byPlatform: { platform: string; count: number }[];
+  };
+  contests: { contestId: string; name: string; platform: string; dayKey: string; ratingDelta: number | null }[];
+  openSource: { prsOpened: number; prsMerged: number; issuesOpened: number; contributions: number };
+  learning: {
+    activeTopics: number;
+    milestonesCompleted: number;
+    byTopic: { id: string; topic: string; status: string; milestones: number }[];
+  };
+  skills: { total: number; byStatus: Record<string, number> };
+  projects: { total: number; ongoing: number; completed: number };
+  achievements: { id: string; title: string; dayKey: string }[];
+  goals: { id: string; title: string; current: number; target: number | null; dueOn: string | null }[];
+  journalDays: number;
+  heatmap: HeatmapDay[];
+}
+
 export interface ListResponse<T> {
   data: T[];
   meta: { limit: number; nextCursor: string | null; hasMore: boolean };
