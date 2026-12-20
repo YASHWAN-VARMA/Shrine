@@ -16,7 +16,7 @@ bash start.sh
 
 ## Status
 
-**The backend is complete and the client shell is up.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, and the read layer: dashboard, analytics, search, timeline and exports. 127 tests pass against an in-memory MongoDB. The client has the app shell, sign-in, and the two daily-use screens, Journal and Habits; the remaining screens and the public API are next.
+**The backend and the client are both complete.** Auth, habits and journal, platforms, skills and learning, competitive programming and open source, projects, achievements and goals, the read layer (dashboard, analytics, search, timeline, streamed JSON and CSV export) and the read-only public API. Every screen in the client is built against those endpoints. 140 tests pass against an in-memory MongoDB.
 
 The design documents came first and are still the contract:
 
@@ -32,9 +32,20 @@ The design documents came first and are still the contract:
 2. Every number on screen comes from a stored record. No placeholder statistics, no demo data in the running app.
 3. Private by default. A record becomes visible outside this app only when it is explicitly published, and the public API cannot reach anything else.
 
+## Public API
+
+The portfolio reads from a read-only surface at `/public/v1`, off by default. Turn it on in `server/.env`:
+
+```
+PUBLIC_API_ENABLED=true
+PUBLIC_API_ORIGINS=https://your-portfolio.example
+```
+
+Only records marked `public` are reachable, plus single items shared by an unlisted link at `/public/v1/share/<slug>`. Everything is `GET`; anything else gets `405` with `Allow: GET`. Every response field is named by hand in `server/src/serializers/public/`, so internal ids, user ids, notes and private records are absent by construction. Responses are cached for five minutes with an ETag, rate limited to 60 requests a minute per address, and CORS answers only the origins you list. A record that is not published answers `404`, exactly like one that does not exist.
+
 ## Next phases
 
-The remaining screens (Platforms, Skills, Learning, Competitive, Open source, Projects, Achievements, Goals, Analytics, Settings) and the dashboard, then the public read-only API and the portfolio handoff. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
+The portfolio front end that consumes the public API, and a first real backup story. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
 
 ## Running it
 
