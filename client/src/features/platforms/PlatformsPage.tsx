@@ -96,7 +96,8 @@ export function PlatformsPage() {
                     {platform.archivedAt ? <Badge tone="danger">archived</Badge> : null}
                   </div>
                   <p className="tabular mt-1 text-data text-muted">
-                    {platform.activityCount} activities
+                    {platform.activityCount}{' '}
+                    {platform.activityCount === 1 ? 'activity entry' : 'activity entries'}
                     {platform.lastActivityOn ? ' · last on ' + formatDay(platform.lastActivityOn) : ''}
                     {platform.activityTypes.length
                       ? ' · fields: ' + platform.activityTypes.filter((type) => !type.retiredAt).map((type) => type.label).join(', ')
@@ -127,7 +128,7 @@ export function PlatformsPage() {
           }}
         >
           <Field label="Name">
-            <Input value={name} maxLength={80} placeholder="CodeChef" onChange={(event) => setName(event.target.value)} />
+            <Input value={name} maxLength={80} placeholder="Name" onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field label="Kind">
             <select
