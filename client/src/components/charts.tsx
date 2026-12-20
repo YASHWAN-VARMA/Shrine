@@ -7,9 +7,10 @@ import { formatShortDay } from '@/lib/dates';
 // series colours are literals rather than `var(--token)`: an SVG presentation attribute
 // does not reliably resolve a CSS variable, and a bar painted black on a dark surface is
 // a chart that looks broken. These values mirror styles/index.css.
-const AXIS = { stroke: '#97a3b4', fontSize: 11 };
-const GRID = '#232b35';
-const ACCENT = '#7aa2f7';
+const AXIS = { stroke: '#a6b1c0', fontSize: 11 };
+const GRID = '#26303a';
+const ACCENT = '#62a8a0';
+const ACCENT_STRONG = '#7cc0b6';
 
 const tooltipStyle = {
   background: 'var(--raised)',
@@ -117,10 +118,10 @@ export function Heatmap({ days }: { days: HeatmapDay[] }) {
     if (value === 0) return '#171d24';
     if (max === 0) return '#171d24';
     const ratio = value / max;
-    if (ratio <= 0.25) return '#26313f';
-    if (ratio <= 0.5) return '#3a5378';
-    if (ratio <= 0.75) return '#5679b4';
-    return '#7aa2f7';
+    if (ratio <= 0.25) return '#24413f';
+    if (ratio <= 0.5) return '#33605c';
+    if (ratio <= 0.75) return '#4a8681';
+    return ACCENT_STRONG;
   };
 
   return (
@@ -150,7 +151,7 @@ export function Heatmap({ days }: { days: HeatmapDay[] }) {
       </div>
       <div className="flex items-center gap-2 text-data text-muted">
         <span>quiet</span>
-        {['#171d24', '#26313f', '#3a5378', '#5679b4', '#7aa2f7'].map(
+        {['#171d24', '#24413f', '#33605c', '#4a8681', '#7cc0b6'].map(
           (background) => (
             <span key={background} style={{ background }} className="h-3 w-3 rounded-[3px]" />
           )
