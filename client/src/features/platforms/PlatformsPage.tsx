@@ -6,7 +6,7 @@ import { ApiRequestError } from '@/api/client';
 import type { Platform } from '@/api/types';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const KINDS = ['competitive', 'developer', 'opensource', 'learning', 'custom'] as const;
 const MODULES = ['activity', 'cp', 'github', 'opensource'] as const;
@@ -121,7 +121,7 @@ export function PlatformsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a platform</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto_auto_auto_1.2fr_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_minmax(0,1.2fr)_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim().length >= 2) create.mutate();
@@ -134,7 +134,7 @@ export function PlatformsPage() {
             <select
               value={kind}
               onChange={(event) => setKind(event.target.value as (typeof KINDS)[number])}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {KINDS.map((option) => (
                 <option key={option} value={option}>
@@ -147,7 +147,7 @@ export function PlatformsPage() {
             <select
               value={module}
               onChange={(event) => setModule(event.target.value as (typeof MODULES)[number])}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {MODULES.map((option) => (
                 <option key={option} value={option}>
