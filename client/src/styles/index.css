@@ -97,14 +97,16 @@ body {
   align-items: start;
 }
 
-.form-row > button {
+.form-row > button,
+.form-row > .form-actions {
   margin-top: 0;
 }
 
 /* Only when the row is actually a row: stacked on a phone, the button is under the last
    field and needs no offset. */
 @media (min-width: 640px) {
-  .form-row > button {
+  .form-row > button,
+  .form-row > .form-actions {
     margin-top: calc(1rem + 0.25rem);
   }
 }
