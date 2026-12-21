@@ -6,7 +6,7 @@ import { ApiRequestError } from '@/api/client';
 import { useAuth } from '@/store/auth';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -110,7 +110,7 @@ export function SettingsPage() {
       <Card className="mb-4">
         <h2 className="text-prose font-medium">Profile</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             setNotice(null);
@@ -130,7 +130,7 @@ export function SettingsPage() {
             <select
               value={weekStartsOn}
               onChange={(event) => setWeekStartsOn(Number(event.target.value))}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {WEEKDAYS.map((day, index) => (
                 <option key={day} value={index}>
@@ -176,7 +176,7 @@ export function SettingsPage() {
       <Card className="mb-4">
         <h2 className="text-prose font-medium">Password</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             setNotice(null);
