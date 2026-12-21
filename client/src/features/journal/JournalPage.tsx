@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { journalApi } from '@/api/endpoints';
 import type { JournalWriteBody } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import { useToday } from '@/hooks/useToday';
 import { formatClock, relativeDayLabel, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Spinner, Textarea } from '@/components/ui';
 
 interface Draft {
   title: string;
@@ -101,6 +101,7 @@ export function JournalPage() {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [highlightDraft, setHighlightDraft] = useState('');
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -130,6 +131,22 @@ export function JournalPage() {
     if (!savedDraft) return false;
     return JSON.stringify(toBody(draft)) !== JSON.stringify(toBody(savedDraft));
   }, [draft, savedDraft]);
+
+  // Deleting a day removes the entry for that date; the other days are untouched.
+  const removeDay = useMutation({
+    mutationFn: () => journalApi.removeDay(day as string),
+    onSuccess: () => {
+      setConfirmingDelete(false);
+      setDraft(EMPTY);
+      setSavedAt(null);
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ['journal', day] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (caught) => {
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete this day.');
+    },
+  });
 
   const save = useMutation({
     mutationFn: () => journalApi.saveDay(day as string, toBody(draft)),
@@ -191,7 +208,32 @@ export function JournalPage() {
         {dirty ? <Badge tone="accent">Unsaved changes</Badge> : null}
         {!dirty && savedAt ? <Badge>Saved {formatClock(savedAt)}</Badge> : null}
         {journal.data && !journal.data.exists ? <Badge>New entry</Badge> : null}
+        {journal.data?.exists ? (
+          <Button
+            variant="subtle"
+            size="sm"
+            onClick={() => setConfirmingDelete(true)}
+            aria-label={'Delete the entry for ' + day}
+            title="Delete this day's entry"
+            className="ml-auto"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete this day
+          </Button>
+        ) : null}
       </div>
+
+      {confirmingDelete ? (
+        <div className="mb-4">
+          <ConfirmDelete
+            what={'the entry for ' + day}
+            detail="It disappears from the journal and from the dashboard counts for that date. Other days are untouched."
+            pending={removeDay.isPending}
+            onConfirm={() => removeDay.mutate()}
+            onCancel={() => setConfirmingDelete(false)}
+          />
+        </div>
+      ) : null}
 
       {journal.isError ? (
         <ErrorState
