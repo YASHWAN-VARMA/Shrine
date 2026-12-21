@@ -7,7 +7,7 @@ import type { Goal, GoalStatus } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const STATUSES: GoalStatus[] = ['active', 'paused', 'achieved', 'missed', 'abandoned'];
 
@@ -129,7 +129,7 @@ export function GoalsPage() {
                   <select
                     value={goal.status}
                     onChange={(event) => changeStatus.mutate({ goal, status: event.target.value as GoalStatus })}
-                    className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+                    className={selectClass + ' h-8 text-data'}
                     aria-label={'Status for ' + goal.title}
                   >
                     {STATUSES.map((option) => (
@@ -150,7 +150,7 @@ export function GoalsPage() {
 
                 {progressFor === goal._id ? (
                   <form
-                    className="flex flex-wrap items-end gap-2"
+                    className="flex flex-wrap form-row gap-2"
                     onSubmit={(event) => {
                       event.preventDefault();
                       const value = Number(progressValue);
@@ -173,10 +173,10 @@ export function GoalsPage() {
                         onChange={(event) => setProgressNote(event.target.value)}
                       />
                     </Field>
-                    <Button type="submit" size="sm" loading={addProgress.isPending}>
+                    <Button type="submit" loading={addProgress.isPending}>
                       Add entry
                     </Button>
-                    <Button type="button" size="sm" variant="subtle" onClick={() => setProgressFor(null)}>
+                    <Button type="button" variant="subtle" onClick={() => setProgressFor(null)}>
                       Cancel
                     </Button>
                   </form>
@@ -197,7 +197,7 @@ export function GoalsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a goal</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.6fr_auto_auto_auto_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_auto_auto_auto_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (title.trim()) create.mutate();
