@@ -7,7 +7,7 @@ import type { Habit, HabitCategory, HabitFrequencyType } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner } from '@/components/ui';
 
 const CATEGORIES: HabitCategory[] = ['routine', 'health', 'learning', 'practice', 'competition', 'custom'];
 const FREQUENCIES: HabitFrequencyType[] = ['daily', 'weekly', 'occasional'];
@@ -175,7 +175,7 @@ export function HabitsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a habit</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto_auto_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim()) create.mutate();
@@ -196,7 +196,7 @@ export function HabitsPage() {
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value as HabitCategory)}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {CATEGORIES.map((option) => (
                 <option key={option} value={option}>
@@ -210,7 +210,7 @@ export function HabitsPage() {
             <select
               value={frequency}
               onChange={(event) => setFrequency(event.target.value as HabitFrequencyType)}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {FREQUENCIES.map((option) => (
                 <option key={option} value={option}>
