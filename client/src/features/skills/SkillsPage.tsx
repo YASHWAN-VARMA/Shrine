@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Sparkles } from 'lucide-react';
+import { Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { skillsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Skill, SkillCategory, SkillStatus, Visibility } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: SkillCategory[] = [
   'language',
@@ -45,7 +45,10 @@ export function SkillsPage() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<SkillCategory>('language');
   const [proficiency, setProficiency] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const skills = useQuery({
     queryKey: ['skills', categoryFilter, statusFilter],
@@ -68,17 +71,56 @@ export function SkillsPage() {
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
   });
 
+  // One form for both jobs. Editing keeps the skill's id and its status history; only the
+  // name, category and self-rating are rewritten.
+  const clearForm = () => {
+    setEditingId(null);
+    setName('');
+    setCategory('language');
+    setProficiency(0);
+  };
+
   const create = useMutation({
     mutationFn: () => skillsApi.create({ name: name.trim(), category, proficiency }),
     onSuccess: () => {
-      setName('');
-      setProficiency(0);
+      clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that skill.'),
   });
+
+  const update = useMutation({
+    mutationFn: () => skillsApi.update(editingId as string, { name: name.trim(), category, proficiency }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that skill.'),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => skillsApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that skill.'),
+  });
+
+  const startEdit = (skill: Skill) => {
+    setEditingId(skill._id);
+    setName(skill.name);
+    setCategory(skill.category);
+    setProficiency(skill.proficiency ?? 0);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const changeStatus = useMutation({
     mutationFn: (input: { skill: Skill; status: SkillStatus }) =>
@@ -152,7 +194,7 @@ export function SkillsPage() {
         <ul className="flex flex-col gap-2">
           {rows.map((skill) => (
             <li key={skill._id}>
-              <Card className="flex items-center gap-3">
+              <Card className="flex flex-wrap items-center gap-3">
                 <Sparkles className="h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -186,14 +228,44 @@ export function SkillsPage() {
                   disabled={setVisibility.isPending}
                   onChange={(visibility) => setVisibility.mutate({ id: skill._id, visibility })}
                 />
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => startEdit(skill)}
+                  aria-label={'Edit ' + skill.name}
+                  title="Edit this skill"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => setConfirmingId(skill._id)}
+                  aria-label={'Delete ' + skill.name}
+                  title="Delete permanently"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+                {confirmingId === skill._id ? (
+                  <div className="w-full">
+                    <ConfirmDelete
+                      what={skill.name}
+                      detail="It disappears from every screen, with its proficiency and its status history."
+                      pending={remove.isPending}
+                      onConfirm={() => remove.mutate(skill._id)}
+                      onCancel={() => setConfirmingId(null)}
+                    />
+                  </div>
+                ) : null}
               </Card>
             </li>
           ))}
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Add a skill</h2>
+      <div ref={formRef}>
+      <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
+        <h2 className="text-prose font-medium">{editingId ? 'Edit skill' : 'Add a skill'}</h2>
         <form
           className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
           onSubmit={(event) => {
@@ -230,13 +302,22 @@ export function SkillsPage() {
               ))}
             </select>
           </Field>
-          <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="justify-self-start">
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </Button>
+          <div className="form-actions flex items-center gap-2 justify-self-start">
+            <Button type="submit" loading={create.isPending || update.isPending} disabled={!name.trim()}>
+              {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+              {editingId ? 'Save' : 'Add'}
+            </Button>
+            {editingId ? (
+              <Button type="button" variant="subtle" onClick={clearForm}>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
         <p className="mt-2 text-data text-muted">Proficiency is a self-rating from 0 to 5, never derived from time spent.</p>
       </Card>
+      </div>
     </div>
   );
 }
