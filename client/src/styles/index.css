@@ -58,3 +58,53 @@ body {
   background: var(--line);
   border-radius: 999px;
 }
+
+/* Selects draw their own chevron. Left alone, each browser renders its arrow differently
+   and parks it against the right edge, and a select does not inherit the page font, so its
+   value never lines up with the text input beside it. This gives every select the page
+   font, the same left padding as Input, and room on the right for one drawn arrow. Height
+   and type size stay with the caller: a form row and a filter above a list want different
+   ones. It is deliberately last in the file so these win over the utility classes that set
+   the same properties. */
+.select-control {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  text-align: left;
+  text-align-last: left;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.75 6 6.5 11 1.75' fill='none' stroke='%23a6b1c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.7rem 0.5rem;
+  cursor: pointer;
+}
+
+.select-control:disabled {
+  cursor: not-allowed;
+}
+
+.select-control option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* Form rows: one line for every box. Labels are a fixed height (see Field), so each control
+   starts at the same y and a hint under one field cannot push its neighbour's box down. A
+   submit button carries no label of its own, so it is pushed down by exactly that label
+   height plus the row gap and ends up level with the fields beside it. */
+.form-row {
+  align-items: start;
+}
+
+.form-row > button {
+  margin-top: 0;
+}
+
+/* Only when the row is actually a row: stacked on a phone, the button is under the last
+   field and needs no offset. */
+@media (min-width: 640px) {
+  .form-row > button {
+    margin-top: calc(1rem + 0.25rem);
+  }
+}
