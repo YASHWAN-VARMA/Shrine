@@ -7,7 +7,7 @@ import type { AchievementCategory, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: AchievementCategory[] = ['competitive', 'opensource', 'project', 'learning', 'skill', 'award', 'other'];
 export function AchievementsPage() {
@@ -170,7 +170,7 @@ export function AchievementsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Record one by hand</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.6fr_auto_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (title.trim()) create.mutate();
@@ -188,7 +188,7 @@ export function AchievementsPage() {
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value as AchievementCategory)}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {CATEGORIES.map((option) => (
                 <option key={option} value={option}>
