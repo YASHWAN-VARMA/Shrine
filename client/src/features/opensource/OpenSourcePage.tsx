@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GitPullRequest, Plus } from 'lucide-react';
+import { GitPullRequest, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { openSourceApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Contribution, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const KINDS = ['issue-explored', 'issue-worked', 'pr-opened', 'pr-merged', 'mentor-interaction', 'other'] as const;
 const WINDOW_DAYS = 180;
@@ -20,7 +20,10 @@ export function OpenSourcePage() {
   const [title, setTitle] = useState('');
   const [organisationId, setOrganisationId] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]>('pr-opened');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const from = todayKey ? shiftDay(todayKey, -(WINDOW_DAYS - 1)) : null;
 
@@ -55,6 +58,44 @@ export function OpenSourcePage() {
     void queryClient.invalidateQueries({ queryKey: ['os-contributions'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
+
+  // One form for both jobs. A contribution keeps its organisation: the server's edit accepts
+  // the title, kind, day and link.
+  const clearForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setKind('pr-opened');
+  };
+
+  const remove = useMutation({
+    mutationFn: (id: string) => openSourceApi.removeContribution(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that contribution.'),
+  });
+
+  const startEdit = (contribution: { _id: string; title: string; kind: string }) => {
+    setEditingId(contribution._id);
+    setTitle(contribution.title);
+    setKind(contribution.kind as (typeof KINDS)[number]);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const update = useMutation({
+    mutationFn: () => openSourceApi.updateContribution(editingId as string, { title: title.trim(), kind }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that contribution.'),
+  });
 
   const record = useMutation({
     mutationFn: () =>
@@ -176,7 +217,7 @@ export function OpenSourcePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {rows.map((contribution) => (
-                  <li key={contribution._id} className="flex items-start justify-between gap-3">
+                  <li key={contribution._id} className="flex flex-col gap-2">
                     <span className="min-w-0">
                       <span className="block truncate text-prose">{contribution.title}</span>
                       <span className="text-data text-muted">
@@ -192,7 +233,34 @@ export function OpenSourcePage() {
                         disabled={setVisibility.isPending}
                         onChange={(visibility) => setVisibility.mutate({ id: contribution._id, visibility })}
                       />
+                      <Button
+                        variant="subtle"
+                        size="sm"
+                        onClick={() => startEdit(contribution)}
+                        aria-label={'Edit ' + contribution.title}
+                        title="Edit this contribution"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        size="sm"
+                        onClick={() => setConfirmingId(contribution._id)}
+                        aria-label={'Delete ' + contribution.title}
+                        title="Delete permanently"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </span>
+                    {confirmingId === contribution._id ? (
+                      <ConfirmDelete
+                        what={contribution.title}
+                        detail="It disappears from every screen and stops counting towards the totals."
+                        pending={remove.isPending}
+                        onConfirm={() => remove.mutate(contribution._id)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -200,18 +268,21 @@ export function OpenSourcePage() {
           </Card>
 
           <Card>
-            <h2 className="text-prose font-medium">Record a contribution</h2>
+            <h2 className="text-prose font-medium">{editingId ? 'Edit contribution' : 'Record a contribution'}</h2>
             {orgs.length === 0 ? (
               <p className="mt-2 text-data text-muted">
                 A contribution belongs to an organisation, and there is none yet. Add a programme and an
                 organisation on this screen's API, or seed one, before recording.
               </p>
             ) : (
+              <div ref={formRef}>
               <form
                 className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_10rem_auto]"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (title.trim()) record.mutate();
+                  if (!title.trim()) return;
+                  if (editingId) update.mutate();
+                  else record.mutate();
                 }}
               >
                 <Field label="Title">
@@ -248,11 +319,20 @@ export function OpenSourcePage() {
                     ))}
                   </select>
                 </Field>
-                <Button type="submit" loading={record.isPending} disabled={!title.trim()} className="justify-self-start">
-                  <Plus className="h-3.5 w-3.5" />
-                  Record
-                </Button>
+                <div className="form-actions flex items-center gap-2 justify-self-start">
+                  <Button type="submit" loading={record.isPending || update.isPending} disabled={!title.trim()}>
+                    {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+                    {editingId ? 'Save' : 'Record'}
+                  </Button>
+                  {editingId ? (
+                    <Button type="button" variant="subtle" onClick={clearForm}>
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </Button>
+                  ) : null}
+                </div>
               </form>
+              </div>
             )}
           </Card>
         </div>
