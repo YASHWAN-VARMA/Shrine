@@ -42,6 +42,11 @@ import type {
 export const authApi = {
   login: (email: string, password: string) =>
     api.post<AuthResponse>('/auth/login', { email, password }),
+  // Registration answers only while this instance holds no account. The server decides
+  // that, so the form is offered from its answer rather than from a build-time flag.
+  registrationStatus: () => api.get<{ open: boolean; reason: string | null }>('/auth/registration-status'),
+  register: (body: { email: string; password: string; displayName: string }) =>
+    api.post<AuthResponse>('/auth/register', body),
   logout: () => api.post<{ revoked: number }>('/auth/logout'),
   me: () => api.get<User>('/auth/me'),
 };
