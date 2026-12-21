@@ -45,12 +45,14 @@ Only records marked `public` are reachable, plus single items shared by an unlis
 
 ## Deploying it
 
+Live at **https://shrine-yinf.onrender.com** on Render's free tier, with the data in MongoDB Atlas.
+
 The app deploys as **one** web service plus a database, both on free tiers:
 
 - **MongoDB Atlas M0** holds the data. It is the part that persists: the web service can sleep or redeploy and every record is still there.
 - **The web service** (see `render.yaml`) runs `server/src/server.js`, which in production also serves the built client from `client/dist`. One origin means no CORS preflight and a first-party session cookie, which is why the client is not split onto a second host.
 
-Environment for the deployed instance: `NODE_ENV=production`, `MONGODB_URI` from Atlas, generated `JWT_SECRET` and `IP_HASH_PEPPER`, `CLIENT_ORIGIN` set to the service's own URL, and `PUBLIC_API_ENABLED=false` so the public API stays closed until it is deliberately opened.
+Environment for the deployed instance: `NODE_ENV=production`, `MONGODB_URI` from Atlas, generated `JWT_SECRET` and `IP_HASH_PEPPER`, `CLIENT_ORIGIN` set to the service's own URL (the hostname Render actually assigned, not the name in `render.yaml`), and `PUBLIC_API_ENABLED=false` so the public API stays closed until it is deliberately opened. The API also accepts the origin of whichever host is serving it, so a stale `CLIENT_ORIGIN` cannot break a same-origin deployment.
 
 The first account is created on the live site: while the instance holds no account, the sign-in screen offers to create one, and the server closes registration the moment it exists. That is why the form is driven by `GET /auth/registration-status` rather than by a build-time flag.
 
