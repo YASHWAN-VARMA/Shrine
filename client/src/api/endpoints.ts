@@ -164,9 +164,41 @@ export const cpApi = {
   }) => api.post<CpProblem>('/cp/problems', body),
 };
 
+export interface ProgrammeWriteBody {
+  name?: string;
+  url?: string | null;
+  cycle?: string | null;
+  status?: string;
+  applicationOpensOn?: string | null;
+  applicationClosesOn?: string | null;
+  notes?: string | null;
+}
+
+export interface OrganisationWriteBody {
+  programmeId?: string;
+  name?: string;
+  githubOrgUrl?: string | null;
+  repositoryUrls?: string[];
+  technologies?: string[];
+  status?: string;
+  appliedOn?: string | null;
+  resultOn?: string | null;
+  mentorContacts?: { name: string; handle?: string | null; channel?: string | null; note?: string | null; contactedOn?: string | null }[];
+  docsExplored?: string[];
+  notes?: string | null;
+}
+
 export const openSourceApi = {
   programmes: () => api.get<{ data: Programme[] }>('/opensource/programmes'),
+  createProgramme: (body: ProgrammeWriteBody) => api.post<Programme>('/opensource/programmes', body),
+  updateProgramme: (id: string, body: ProgrammeWriteBody) =>
+    api.patch<Programme>('/opensource/programmes/' + id, body),
+  removeProgramme: (id: string) => api.delete<{ deleted: boolean }>('/opensource/programmes/' + id),
   organisations: () => api.get<{ data: Organisation[] }>('/opensource/organisations'),
+  createOrganisation: (body: OrganisationWriteBody) => api.post<Organisation>('/opensource/organisations', body),
+  updateOrganisation: (id: string, body: OrganisationWriteBody) =>
+    api.patch<Organisation>('/opensource/organisations/' + id, body),
+  removeOrganisation: (id: string) => api.delete<{ deleted: boolean }>('/opensource/organisations/' + id),
   contributions: (from: string, to: string, limit = 20) =>
     api.get<{ data: Contribution[] }>(
       '/opensource/contributions?from=' + from + '&to=' + to + '&limit=' + limit
