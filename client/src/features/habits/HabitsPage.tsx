@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Flame, Plus, Undo2 } from 'lucide-react';
+import { Check, Flame, Pencil, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { habitsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Habit, HabitCategory, HabitFrequencyType } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner } from '@/components/ui';
 
 const CATEGORIES: HabitCategory[] = ['routine', 'health', 'learning', 'practice', 'competition', 'custom'];
 const FREQUENCIES: HabitFrequencyType[] = ['daily', 'weekly', 'occasional'];
@@ -20,7 +20,10 @@ export function HabitsPage() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<HabitCategory>('routine');
   const [frequency, setFrequency] = useState<HabitFrequencyType>('daily');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const from = todayKey ? shiftDay(todayKey, -(WINDOW_DAYS - 1)) : null;
 
@@ -59,10 +62,19 @@ export function HabitsPage() {
     },
   });
 
+  // The same form creates and edits. An edit keeps the habit's id, so its entries and its
+  // streaks stay attached to it.
+  const clearForm = () => {
+    setEditingId(null);
+    setName('');
+    setCategory('routine');
+    setFrequency('daily');
+  };
+
   const create = useMutation({
     mutationFn: () => habitsApi.create({ name: name.trim(), category, frequency: { type: frequency } }),
     onSuccess: () => {
-      setName('');
+      clearForm();
       setError(null);
       invalidate();
     },
@@ -70,6 +82,40 @@ export function HabitsPage() {
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that habit.');
     },
   });
+
+  const update = useMutation({
+    mutationFn: () =>
+      habitsApi.update(editingId as string, { name: name.trim(), category, frequency: { type: frequency } }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) => {
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that habit.');
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => habitsApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) => {
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that habit.');
+    },
+  });
+
+  const startEdit = (habit: Habit) => {
+    setEditingId(habit._id);
+    setName(habit.name);
+    setCategory(habit.category);
+    setFrequency(habit.frequency.type);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   if (todayLoading || !todayKey) {
     return (
@@ -124,7 +170,7 @@ export function HabitsPage() {
             const done = habit.today.status === 'completed';
             return (
               <li key={habit._id}>
-                <Card className="flex items-center gap-3">
+                <Card className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => toggle.mutate(habit)}
@@ -165,6 +211,35 @@ export function HabitsPage() {
                       <Undo2 className="h-3.5 w-3.5" />
                     </Button>
                   ) : null}
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    onClick={() => startEdit(habit)}
+                    aria-label={'Edit ' + habit.name}
+                    title="Edit this habit"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    onClick={() => setConfirmingId(habit._id)}
+                    aria-label={'Delete ' + habit.name}
+                    title="Delete permanently"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                  {confirmingId === habit._id ? (
+                    <div className="w-full">
+                      <ConfirmDelete
+                        what={habit.name}
+                        detail="It disappears from every screen. Its daily entries are never deleted with it: if it still has any, the delete is refused and archiving is the way to keep them."
+                        pending={remove.isPending}
+                        onConfirm={() => remove.mutate(habit._id)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
+                    </div>
+                  ) : null}
                 </Card>
               </li>
             );
@@ -172,8 +247,9 @@ export function HabitsPage() {
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Add a habit</h2>
+      <div ref={formRef}>
+      <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
+        <h2 className="text-prose font-medium">{editingId ? 'Edit habit' : 'Add a habit'}</h2>
         <form
           className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
           onSubmit={(event) => {
@@ -220,15 +296,24 @@ export function HabitsPage() {
             </select>
           </Field>
 
-          <Button type="submit" loading={create.isPending} disabled={!name.trim()}>
-            Add
-          </Button>
+          <div className="form-actions flex items-center gap-2 justify-self-start">
+            <Button type="submit" loading={create.isPending || update.isPending} disabled={!name.trim()}>
+              {editingId ? 'Save' : 'Add'}
+            </Button>
+            {editingId ? (
+              <Button type="button" variant="subtle" onClick={clearForm}>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
         <p className="mt-2 text-data text-muted">
           Renaming a habit later never rewrites an old entry: each entry keeps the name it was
           written under.
         </p>
       </Card>
+      </div>
     </div>
   );
 }
