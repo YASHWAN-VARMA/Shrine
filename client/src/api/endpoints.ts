@@ -62,6 +62,7 @@ export const journalApi = {
     api.put<DailyLog>('/daily-logs/' + dayKey, body),
   list: (from: string, to: string) =>
     api.get<ListResponse<DailyLog>>('/daily-logs?from=' + from + '&to=' + to + '&limit=50'),
+  removeDay: (dayKey: string) => api.delete<{ removed: boolean }>('/daily-logs/' + dayKey),
 };
 
 export interface JournalWriteBody {
@@ -82,6 +83,9 @@ export const habitsApi = {
     api.get<HabitStats>('/habits/stats?from=' + from + '&to=' + to),
   create: (body: { name: string; category?: string; frequency?: { type: string } }) =>
     api.post<Habit>('/habits', body),
+  update: (id: string, body: { name?: string; category?: string; frequency?: { type: string } }) =>
+    api.patch<Habit>('/habits/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/habits/' + id),
   setEntry: (habitId: string, dayKey: string, body: { status: HabitStatus; value?: number; note?: string }) =>
     api.put<HabitEntry>('/habits/' + habitId + '/entries/' + dayKey, body),
   clearEntry: (habitId: string, dayKey: string) =>
@@ -93,6 +97,11 @@ export const platformsApi = {
     api.get<{ data: Platform[] }>('/platforms' + (includeArchived ? '?includeArchived=true' : '')),
   create: (body: { name: string; kind?: string; module?: string; url?: string | null; handle?: string | null }) =>
     api.post<Platform>('/platforms', body),
+  update: (
+    id: string,
+    body: { name?: string; kind?: string; module?: string; url?: string | null; handle?: string | null }
+  ) => api.patch<Platform>('/platforms/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/platforms/' + id),
   archive: (id: string) => api.post<Platform>('/platforms/' + id + '/archive'),
   unarchive: (id: string) => api.post<Platform>('/platforms/' + id + '/unarchive'),
 };
@@ -107,6 +116,9 @@ export const skillsApi = {
   },
   create: (body: { name: string; category?: string; proficiency?: number }) =>
     api.post<Skill>('/skills', body),
+  update: (id: string, body: { name?: string; category?: string; proficiency?: number }) =>
+    api.patch<Skill>('/skills/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/skills/' + id),
   changeStatus: (id: string, body: { status: SkillStatus; note?: string | null }) =>
     api.post<Skill>('/skills/' + id + '/status', body),
   setVisibility: (id: string, visibility: Visibility) =>
@@ -122,6 +134,9 @@ export const learningApi = {
   },
   create: (body: { topic: string; status?: string; goal?: string | null }) =>
     api.post<LearningRecord>('/learning', body),
+  update: (id: string, body: { topic?: string; goal?: string | null; status?: LearningStatus }) =>
+    api.patch<LearningRecord>('/learning/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/learning/' + id),
   changeStatus: (id: string, body: { status: LearningStatus; note?: string | null }) =>
     api.post<LearningRecord>('/learning/' + id + '/status', body),
 };
@@ -134,6 +149,11 @@ export const cpApi = {
     api.get<{ data: Contest[] }>('/cp/contests?from=' + from + '&to=' + to + '&limit=' + limit),
   setContestVisibility: (id: string, visibility: Visibility) =>
     api.patch<Contest>('/cp/contests/' + id, { visibility }),
+  removeProblem: (id: string) => api.delete<{ deleted: boolean }>('/cp/problems/' + id),
+  updateProblem: (
+    id: string,
+    body: { problemName?: string; difficulty?: string; solvedOn?: string; topics?: string[]; problemUrl?: string | null }
+  ) => api.patch<CpProblem>('/cp/problems/' + id, body),
   recordProblem: (body: {
     platformId: string;
     problemName: string;
@@ -160,6 +180,11 @@ export const openSourceApi = {
     dayKey: string;
     url?: string | null;
   }) => api.post<Contribution>('/opensource/contributions', body),
+  removeContribution: (id: string) => api.delete<{ deleted: boolean }>('/opensource/contributions/' + id),
+  updateContribution: (
+    id: string,
+    body: { title?: string; kind?: string; dayKey?: string; url?: string | null }
+  ) => api.patch<Contribution>('/opensource/contributions/' + id, body),
   setContributionVisibility: (id: string, visibility: Visibility) =>
     api.patch<Contribution>('/opensource/contributions/' + id, { visibility }),
 };
@@ -175,6 +200,18 @@ export const projectsApi = {
     repoUrl?: string | null;
     startedOn?: string | null;
   }) => api.post<Project>('/projects', body),
+  update: (
+    id: string,
+    body: {
+      name?: string;
+      summary?: string;
+      description?: string | null;
+      technologies?: string[];
+      repoUrl?: string | null;
+      startedOn?: string | null;
+    }
+  ) => api.patch<Project>('/projects/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/projects/' + id),
   changeStatus: (id: string, status: ProjectStatus) =>
     api.patch<Project>('/projects/' + id, { status }),
   setVisibility: (id: string, visibility: Visibility) =>
@@ -192,6 +229,9 @@ export const achievementsApi = {
   suggestions: () => api.get<{ data: AchievementSuggestion[] }>('/achievements/suggestions'),
   create: (body: { title: string; dayKey: string; category?: AchievementCategory; description?: string | null }) =>
     api.post<Achievement>('/achievements', body),
+  update: (id: string, body: { title?: string; dayKey?: string; category?: AchievementCategory; description?: string | null }) =>
+    api.patch<Achievement>('/achievements/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/achievements/' + id),
   acceptSuggestion: (ruleKey: string) => api.post<Achievement>('/achievements/from-suggestion', { ruleKey }),
   setVisibility: (id: string, visibility: Visibility, shareSlug?: string | null) =>
     api.post<Achievement>('/achievements/' + id + '/visibility', { visibility, shareSlug: shareSlug ?? null }),
@@ -203,6 +243,9 @@ export const goalsApi = {
     api.post<Goal>('/goals', body),
   addProgress: (id: string, body: { dayKey: string; value: number; note?: string | null }) =>
     api.post<Goal>('/goals/' + id + '/progress', body),
+  update: (id: string, body: { title?: string; targetValue?: number | null; unit?: string | null; dueOn?: string | null }) =>
+    api.patch<Goal>('/goals/' + id, body),
+  remove: (id: string) => api.delete<{ deleted: boolean }>('/goals/' + id),
   setStatus: (id: string, status: GoalStatus) => api.patch<Goal>('/goals/' + id, { status }),
 };
 
