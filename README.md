@@ -43,6 +43,19 @@ PUBLIC_API_ORIGINS=https://your-portfolio.example
 
 Only records marked `public` are reachable, plus single items shared by an unlisted link at `/public/v1/share/<slug>`. Everything is `GET`; anything else gets `405` with `Allow: GET`. Every response field is named by hand in `server/src/serializers/public/`, so internal ids, user ids, notes and private records are absent by construction. Responses are cached for five minutes with an ETag, rate limited to 60 requests a minute per address, and CORS answers only the origins you list. A record that is not published answers `404`, exactly like one that does not exist.
 
+## Deploying it
+
+The app deploys as **one** web service plus a database, both on free tiers:
+
+- **MongoDB Atlas M0** holds the data. It is the part that persists: the web service can sleep or redeploy and every record is still there.
+- **The web service** (see `render.yaml`) runs `server/src/server.js`, which in production also serves the built client from `client/dist`. One origin means no CORS preflight and a first-party session cookie, which is why the client is not split onto a second host.
+
+Environment for the deployed instance: `NODE_ENV=production`, `MONGODB_URI` from Atlas, generated `JWT_SECRET` and `IP_HASH_PEPPER`, `CLIENT_ORIGIN` set to the service's own URL, and `PUBLIC_API_ENABLED=false` so the public API stays closed until it is deliberately opened.
+
+The first account is created on the live site: while the instance holds no account, the sign-in screen offers to create one, and the server closes registration the moment it exists. That is why the form is driven by `GET /auth/registration-status` rather than by a build-time flag.
+
+Two consequences of a free tier worth knowing: the web service sleeps after about fifteen minutes idle, so the first load after a pause takes 30-60 seconds to wake, and the build needs the client's dev dependencies, which is why `client/.npmrc` sets `include=dev`.
+
 ## Next phases
 
 The portfolio front end that consumes the public API, and a first real backup story. Details in [ARCHITECTURE.md](ARCHITECTURE.md#10-phase-plan).
