@@ -100,8 +100,17 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
     accent: 'border-accent/45 bg-accent-soft/40 text-accent-strong',
     danger: 'border-danger/40 text-danger',
   } as const;
+  // A pill is read as a shape, so the text has to sit in the middle of it: flex centring plus
+  // leading-none does that, where padding alone left the label riding high in the pill.
   return (
-    <span className={clsx('rounded-full border px-2 py-0.5 text-data', tones[tone])}>{children}</span>
+    <span
+      className={clsx(
+        'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-prose leading-none',
+        tones[tone]
+      )}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -135,6 +144,37 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
           Try again
         </button>
       ) : null}
+    </div>
+  );
+}
+
+// Deleting is destructive enough to ask first, and the question names the record so it
+// cannot be aimed at the wrong row. It sits in the row it belongs to, so the thing being
+// deleted stays visible while the question is on screen.
+export function ConfirmDelete({
+  what,
+  detail,
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  what: string;
+  detail: string;
+  pending?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-control border border-danger/40 bg-danger/5 px-3 py-2">
+      <span className="text-data text-ink">
+        Delete <span className="font-medium">{what}</span>? {detail}
+      </span>
+      <Button variant="danger" size="sm" loading={pending} onClick={onConfirm}>
+        Delete
+      </Button>
+      <Button variant="subtle" size="sm" onClick={onCancel}>
+        Keep it
+      </Button>
     </div>
   );
 }
