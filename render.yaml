@@ -1,0 +1,30 @@
+# One free web service: the API and the built client, on one origin so the session
+# cookie stays first-party. The database lives on MongoDB Atlas, which keeps the data
+# when this service sleeps or redeploys.
+services:
+  - type: web
+    name: shrine
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install --prefix server && npm install --prefix client && npm run build --prefix client
+    startCommand: npm start --prefix server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: PUBLIC_API_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: IP_HASH_PEPPER
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      # The hostname Render actually assigns, e.g. https://shrine-yinf.onrender.com.
+      # A stale value is harmless for the app itself, which is served from this same
+      # origin, but keep it accurate for any cross-origin client.
+      - key: CLIENT_ORIGIN
+        sync: false
