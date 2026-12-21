@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Target } from 'lucide-react';
+import { Pencil, Plus, Target, Trash2, X } from 'lucide-react';
 import { goalsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Goal, GoalStatus } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const STATUSES: GoalStatus[] = ['active', 'paused', 'achieved', 'missed', 'abandoned'];
 
@@ -24,13 +24,24 @@ export function GoalsPage() {
   const [progressFor, setProgressFor] = useState<string | null>(null);
   const [progressValue, setProgressValue] = useState('');
   const [progressNote, setProgressNote] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const goals = useQuery({ queryKey: ['goals'], queryFn: () => goalsApi.list() });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['goals'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const clearForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setTarget('');
+    setUnit('');
+    setDueOn('');
   };
 
   const create = useMutation({
@@ -42,16 +53,53 @@ export function GoalsPage() {
         dueOn: dueOn.trim() ? dueOn.trim() : null,
       }),
     onSuccess: () => {
-      setTitle('');
-      setTarget('');
-      setUnit('');
-      setDueOn('');
+      clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that goal.'),
   });
+
+  // One form for both jobs. Status and progress keep their own controls in the row, because
+  // both append to the goal's history rather than overwriting it.
+  const update = useMutation({
+    mutationFn: () =>
+      goalsApi.update(editingId as string, {
+        title: title.trim(),
+        targetValue: target.trim() ? Number(target) : null,
+        unit: unit.trim() ? unit.trim() : null,
+        dueOn: dueOn.trim() ? dueOn.trim() : null,
+      }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that goal.'),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => goalsApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that goal.'),
+  });
+
+  const startEdit = (goal: Goal) => {
+    setEditingId(goal._id);
+    setTitle(goal.title);
+    setTarget(goal.targetValue === null ? '' : String(goal.targetValue));
+    setUnit(goal.unit ?? '');
+    setDueOn(goal.dueOn ?? '');
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const addProgress = useMutation({
     mutationFn: (input: { goal: Goal; value: number }) =>
@@ -138,6 +186,35 @@ export function GoalsPage() {
                       </option>
                     ))}
                   </select>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    onClick={() => startEdit(goal)}
+                    aria-label={'Edit ' + goal.title}
+                    title="Edit this goal"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    onClick={() => setConfirmingId(goal._id)}
+                    aria-label={'Delete ' + goal.title}
+                    title="Delete permanently"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                  {confirmingId === goal._id ? (
+                    <div className="w-full">
+                      <ConfirmDelete
+                        what={goal.title}
+                        detail="It disappears from every screen, with every progress entry recorded against it."
+                        pending={remove.isPending}
+                        onConfirm={() => remove.mutate(goal._id)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
@@ -194,8 +271,9 @@ export function GoalsPage() {
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Add a goal</h2>
+      <div ref={formRef}>
+      <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
+        <h2 className="text-prose font-medium">{editingId ? 'Edit goal' : 'Add a goal'}</h2>
         <form
           className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_auto_auto_auto_auto]"
           onSubmit={(event) => {
@@ -224,15 +302,24 @@ export function GoalsPage() {
               <Input value={dueOn} placeholder="2027-06-30" onChange={(event) => setDueOn(event.target.value)} />
             </Field>
           </div>
-          <Button type="submit" loading={create.isPending} disabled={!title.trim()} className="justify-self-start">
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </Button>
+          <div className="form-actions flex items-center gap-2 justify-self-start">
+            <Button type="submit" loading={create.isPending || update.isPending} disabled={!title.trim()}>
+              {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+              {editingId ? 'Save' : 'Add'}
+            </Button>
+            {editingId ? (
+              <Button type="button" variant="subtle" onClick={clearForm}>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
         <p className="mt-2 text-data text-muted">
           Reaching the target closes the goal. A correction is a new entry, and the mistake stays visible.
         </p>
       </Card>
+      </div>
     </div>
   );
 }
