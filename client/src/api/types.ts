@@ -297,7 +297,19 @@ export interface Programme {
   slug: string;
   cycle: string | null;
   status: string;
+  url: string | null;
+  applicationOpensOn: string | null;
+  applicationClosesOn: string | null;
+  notes: string | null;
   organisationCount?: number;
+}
+
+export interface MentorContact {
+  name: string;
+  handle: string | null;
+  channel: string | null;
+  note: string | null;
+  contactedOn: string | null;
 }
 
 export interface Organisation {
@@ -308,6 +320,12 @@ export interface Organisation {
   status: string;
   technologies: string[];
   githubOrgUrl: string | null;
+  repositoryUrls: string[];
+  appliedOn: string | null;
+  resultOn: string | null;
+  mentorContacts: MentorContact[];
+  docsExplored: string[];
+  notes: string | null;
 }
 
 export interface Contribution {
