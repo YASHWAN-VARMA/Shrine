@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Plus, Sparkle } from 'lucide-react';
+import { Award, Pencil, Plus, Sparkle, Trash2, X } from 'lucide-react';
 import { achievementsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { AchievementCategory, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: AchievementCategory[] = ['competitive', 'opensource', 'project', 'learning', 'skill', 'award', 'other'];
 export function AchievementsPage() {
@@ -15,7 +15,10 @@ export function AchievementsPage() {
   const { dayKey: todayKey } = useToday();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<AchievementCategory>('competitive');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const achievements = useQuery({ queryKey: ['achievements'], queryFn: () => achievementsApi.list() });
   const suggestions = useQuery({
@@ -29,17 +32,55 @@ export function AchievementsPage() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
+  // One form for both jobs. An edit rewrites the title and category and leaves the day the
+  // achievement belongs to alone, so it stays where it happened.
+  const clearForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setCategory('competitive');
+  };
+
   const create = useMutation({
     mutationFn: () =>
       achievementsApi.create({ title: title.trim(), category, dayKey: todayKey as string }),
     onSuccess: () => {
-      setTitle('');
+      clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that achievement.'),
   });
+
+  const update = useMutation({
+    mutationFn: () => achievementsApi.update(editingId as string, { title: title.trim(), category }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that achievement.'),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => achievementsApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that achievement.'),
+  });
+
+  const startEdit = (achievement: { _id: string; title: string; category: AchievementCategory }) => {
+    setEditingId(achievement._id);
+    setTitle(achievement.title);
+    setCategory(achievement.category);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const accept = useMutation({
     mutationFn: (ruleKey: string) => achievementsApi.acceptSuggestion(ruleKey),
@@ -145,7 +186,7 @@ export function AchievementsPage() {
         <ul className="flex flex-col gap-2">
           {rows.map((achievement) => (
             <li key={achievement._id}>
-              <Card className="flex items-center gap-3">
+              <Card className="flex flex-wrap items-center gap-3">
                 <Award className="h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -161,14 +202,44 @@ export function AchievementsPage() {
                   disabled={setVisibility.isPending}
                   onChange={(visibility) => setVisibility.mutate({ id: achievement._id, visibility })}
                 />
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => startEdit(achievement)}
+                  aria-label={'Edit ' + achievement.title}
+                  title="Edit this achievement"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => setConfirmingId(achievement._id)}
+                  aria-label={'Delete ' + achievement.title}
+                  title="Delete permanently"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+                {confirmingId === achievement._id ? (
+                  <div className="w-full">
+                    <ConfirmDelete
+                      what={achievement.title}
+                      detail="It disappears from every screen, including any public profile it was shared on."
+                      pending={remove.isPending}
+                      onConfirm={() => remove.mutate(achievement._id)}
+                      onCancel={() => setConfirmingId(null)}
+                    />
+                  </div>
+                ) : null}
               </Card>
             </li>
           ))}
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Record one by hand</h2>
+      <div ref={formRef}>
+      <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
+        <h2 className="text-prose font-medium">{editingId ? 'Edit achievement' : 'Record one by hand'}</h2>
         <form
           className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_auto]"
           onSubmit={(event) => {
@@ -197,15 +268,24 @@ export function AchievementsPage() {
               ))}
             </select>
           </Field>
-          <Button type="submit" loading={create.isPending} disabled={!title.trim()} className="justify-self-start">
-            <Plus className="h-3.5 w-3.5" />
-            Record
-          </Button>
+          <div className="form-actions flex items-center gap-2 justify-self-start">
+            <Button type="submit" loading={create.isPending || update.isPending} disabled={!title.trim()}>
+              {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+              {editingId ? 'Save' : 'Record'}
+            </Button>
+            {editingId ? (
+              <Button type="button" variant="subtle" onClick={clearForm}>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
         <p className="mt-2 text-data text-muted">
           The same title on the same day is refused, so a double submit cannot create two.
         </p>
       </Card>
+      </div>
     </div>
   );
 }
