@@ -7,6 +7,7 @@ import type { Contribution, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
+import { ProgrammesPanel } from './ProgrammesPanel';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const KINDS = ['issue-explored', 'issue-worked', 'pr-opened', 'pr-merged', 'mentor-interaction', 'other'] as const;
@@ -124,6 +125,8 @@ export function OpenSourcePage() {
         title="Open source"
         description="Programme, organisation, contribution. Each contribution keeps the names it was written under, so a rename never rewrites history."
       />
+
+      <ProgrammesPanel />
 
       {error ? <div className="mb-4"><ErrorState message={error} /></div> : null}
 
