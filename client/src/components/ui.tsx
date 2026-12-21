@@ -38,6 +38,14 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
   );
 }
 
+// Selects do not inherit the page font, and the browser parks its own arrow against the
+// right edge, so a select never lines up with the text input beside it. Every select in the
+// app starts from this: the page font, a drawn chevron (styles/index.css .select-control),
+// and the same left padding as Input. Height and type size stay with the caller, because a
+// form row and a filter above a list want different ones.
+export const selectClass =
+  'select-control rounded-control border border-line bg-surface pl-3 text-ink focus:border-accent/60';
+
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
@@ -67,7 +75,11 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-data uppercase tracking-wide text-muted">{label}</span>
+      {/* A fixed label height is what lets a row of fields line up: every control starts at
+          the same y, and a hint under one field cannot push its neighbour's box down. */}
+      <span className="flex h-4 items-center whitespace-nowrap text-data uppercase tracking-wide text-muted">
+        {label}
+      </span>
       {children}
       {hint ? <span className="text-data text-muted/80">{hint}</span> : null}
     </label>
@@ -158,7 +170,7 @@ export function VisibilitySelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as Visibility)}
-      className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink disabled:opacity-50"
+      className={clsx(selectClass, 'h-8 text-data disabled:opacity-50')}
       aria-label={label}
     >
       {VISIBILITIES.map((option) => (
