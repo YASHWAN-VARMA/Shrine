@@ -6,7 +6,7 @@ import { ApiRequestError } from '@/api/client';
 import type { Skill, SkillCategory, SkillStatus, Visibility } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const CATEGORIES: SkillCategory[] = [
   'language',
@@ -103,7 +103,7 @@ export function SkillsPage() {
             <select
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
-              className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+              className={selectClass + ' h-8 text-data'}
               aria-label="Filter by category"
             >
               <option value="">All categories</option>
@@ -116,7 +116,7 @@ export function SkillsPage() {
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
-              className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+              className={selectClass + ' h-8 text-data'}
               aria-label="Filter by status"
             >
               <option value="">All statuses</option>
@@ -171,7 +171,7 @@ export function SkillsPage() {
                   onChange={(event) =>
                     changeStatus.mutate({ skill, status: event.target.value as SkillStatus })
                   }
-                  className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+                  className={selectClass + ' h-8 text-data'}
                   aria-label={'Status for ' + skill.name}
                 >
                   {STATUSES.map((option) => (
@@ -195,7 +195,7 @@ export function SkillsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a skill</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto_auto_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim()) create.mutate();
@@ -208,7 +208,7 @@ export function SkillsPage() {
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value as SkillCategory)}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {CATEGORIES.map((option) => (
                 <option key={option} value={option}>
@@ -221,7 +221,7 @@ export function SkillsPage() {
             <select
               value={proficiency}
               onChange={(event) => setProficiency(Number(event.target.value))}
-              className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+              className={selectClass + ' h-9 w-full text-prose'}
             >
               {[0, 1, 2, 3, 4, 5].map((option) => (
                 <option key={option} value={option}>
