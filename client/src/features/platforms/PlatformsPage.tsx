@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Boxes, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Boxes, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { platformsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Platform } from '@/api/types';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const KINDS = ['competitive', 'developer', 'opensource', 'learning', 'custom'] as const;
 const MODULES = ['activity', 'cp', 'github', 'opensource'] as const;
@@ -17,7 +17,10 @@ export function PlatformsPage() {
   const [kind, setKind] = useState<(typeof KINDS)[number]>('competitive');
   const [module, setModule] = useState<(typeof MODULES)[number]>('activity');
   const [url, setUrl] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const platforms = useQuery({ queryKey: ['platforms'], queryFn: () => platformsApi.list(true) });
 
@@ -26,6 +29,16 @@ export function PlatformsPage() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
+  const clearForm = () => {
+    setEditingId(null);
+    setName('');
+    setKind('competitive');
+    setModule('activity');
+    setUrl('');
+  };
+
+  // One form for both jobs: creating fills it empty, editing fills it from the row. The
+  // platform keeps its id, its records and its archive state either way.
   const create = useMutation({
     mutationFn: () =>
       platformsApi.create({
@@ -35,13 +48,29 @@ export function PlatformsPage() {
         url: url.trim() ? url.trim() : null,
       }),
     onSuccess: () => {
-      setName('');
-      setUrl('');
+      clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that platform.'),
+  });
+
+  const update = useMutation({
+    mutationFn: () =>
+      platformsApi.update(editingId as string, {
+        name: name.trim(),
+        kind,
+        module,
+        url: url.trim() ? url.trim() : null,
+      }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that platform.'),
   });
 
   const toggleArchive = useMutation({
@@ -53,6 +82,28 @@ export function PlatformsPage() {
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that platform.'),
+  });
+
+  const startEdit = (platform: Platform) => {
+    setEditingId(platform._id);
+    setName(platform.name);
+    setKind(platform.kind as (typeof KINDS)[number]);
+    setModule(platform.module as (typeof MODULES)[number]);
+    setUrl(platform.url ?? '');
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const saving = create.isPending || update.isPending;
+  const remove = useMutation({
+    mutationFn: (id: string) => platformsApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that platform.'),
   });
 
   const rows = platforms.data?.data ?? [];
@@ -86,7 +137,7 @@ export function PlatformsPage() {
         <ul className="flex flex-col gap-2">
           {rows.map((platform) => (
             <li key={platform._id}>
-              <Card className="flex items-start gap-3">
+              <Card className={editingId === platform._id ? 'flex flex-wrap items-start gap-3 border-accent/60' : 'flex flex-wrap items-start gap-3'}>
                 <Boxes className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -107,73 +158,110 @@ export function PlatformsPage() {
                 <Button
                   variant="subtle"
                   size="sm"
+                  onClick={() => startEdit(platform)}
+                  aria-label={'Edit ' + platform.name}
+                  title="Edit this platform"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="subtle"
+                  size="sm"
                   onClick={() => toggleArchive.mutate(platform)}
+                  aria-label={platform.archivedAt ? 'Bring back ' + platform.name : 'Archive ' + platform.name}
                   title={platform.archivedAt ? 'Bring back' : 'Archive, keeping its records'}
                 >
                   {platform.archivedAt ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                 </Button>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => setConfirmingId(platform._id)}
+                  aria-label={'Delete ' + platform.name}
+                  title="Delete permanently"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+                {confirmingId === platform._id ? (
+                  <div className="w-full">
+                    <ConfirmDelete
+                      what={platform.name}
+                      detail="It disappears from every screen. Its activity records are never deleted with it: if it still owns any, the delete is refused and archiving is the way to keep them."
+                      pending={remove.isPending}
+                      onConfirm={() => remove.mutate(platform._id)}
+                      onCancel={() => setConfirmingId(null)}
+                    />
+                  </div>
+                ) : null}
               </Card>
             </li>
           ))}
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Add a platform</h2>
-        <form
-          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_minmax(0,1.2fr)_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (name.trim().length >= 2) create.mutate();
-          }}
-        >
-          <Field label="Name">
-            <Input value={name} maxLength={80} placeholder="Name" onChange={(event) => setName(event.target.value)} />
-          </Field>
-          <Field label="Kind">
-            <select
-              value={kind}
-              onChange={(event) => setKind(event.target.value as (typeof KINDS)[number])}
-              className={selectClass + ' h-9 w-full text-prose'}
-            >
-              {KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Module">
-            <select
-              value={module}
-              onChange={(event) => setModule(event.target.value as (typeof MODULES)[number])}
-              className={selectClass + ' h-9 w-full text-prose'}
-            >
-              {MODULES.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="URL">
-            <Input value={url} placeholder="https://" onChange={(event) => setUrl(event.target.value)} />
-          </Field>
-          <Button
-            type="submit"
-            loading={create.isPending}
-            disabled={name.trim().length < 2}
-            className="justify-self-start"
+      <div ref={formRef}>
+        <Card className="mt-6">
+          <h2 className="text-prose font-medium">{editingId ? 'Edit platform' : 'Add a platform'}</h2>
+          <form
+            className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_minmax(0,1.2fr)_auto]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (name.trim().length < 2) return;
+              if (editingId) update.mutate();
+              else create.mutate();
+            }}
           >
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </Button>
-        </form>
-        <p className="mt-2 text-data text-muted">
-          Archiving hides a platform from daily entry and keeps every record it already has. Nothing is
-          deleted.
-        </p>
-      </Card>
+            <Field label="Name">
+              <Input value={name} maxLength={80} placeholder="Name" onChange={(event) => setName(event.target.value)} />
+            </Field>
+            <Field label="Kind">
+              <select
+                value={kind}
+                onChange={(event) => setKind(event.target.value as (typeof KINDS)[number])}
+                className={selectClass + ' h-9 w-full text-prose'}
+              >
+                {KINDS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Module">
+              <select
+                value={module}
+                onChange={(event) => setModule(event.target.value as (typeof MODULES)[number])}
+                className={selectClass + ' h-9 w-full text-prose'}
+              >
+                {MODULES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="URL">
+              <Input value={url} placeholder="https://" onChange={(event) => setUrl(event.target.value)} />
+            </Field>
+            <div className="form-actions flex items-center gap-2 justify-self-start">
+              <Button type="submit" loading={saving} disabled={name.trim().length < 2}>
+                {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+                {editingId ? 'Save' : 'Add'}
+              </Button>
+              {editingId ? (
+                <Button type="button" variant="subtle" onClick={clearForm}>
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </form>
+          <p className="mt-2 text-data text-muted">
+            Archiving hides a platform from daily entry and keeps every record it already has. Nothing is
+            deleted.
+          </p>
+        </Card>
+      </div>
     </div>
   );
 }
