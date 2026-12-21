@@ -6,7 +6,7 @@ import { ApiRequestError } from '@/api/client';
 import type { LearningRecord, LearningStatus } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const STATUSES: LearningStatus[] = ['queued', 'learning', 'paused', 'completed', 'dropped'];
 
@@ -69,7 +69,7 @@ export function LearningPage() {
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+            className={selectClass + ' h-8 text-data'}
             aria-label="Filter by status"
           >
             <option value="">All statuses</option>
@@ -126,7 +126,7 @@ export function LearningPage() {
                   onChange={(event) =>
                     changeStatus.mutate({ record, status: event.target.value as LearningStatus })
                   }
-                  className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+                  className={selectClass + ' h-8 text-data'}
                   aria-label={'Status for ' + record.topic}
                 >
                   {STATUSES.map((option) => (
@@ -144,17 +144,17 @@ export function LearningPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a topic</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1.4fr_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (topic.trim()) create.mutate();
           }}
         >
           <Field label="Topic">
-            <Input value={topic} maxLength={120} placeholder="Distributed systems" onChange={(event) => setTopic(event.target.value)} />
+            <Input value={topic} maxLength={120} placeholder="What are you learning?" onChange={(event) => setTopic(event.target.value)} />
           </Field>
           <Field label="Goal">
-            <Input value={goal} maxLength={1000} placeholder="Read the DDIA chapters and build a toy Raft" onChange={(event) => setGoal(event.target.value)} />
+            <Input value={goal} maxLength={1000} placeholder="What finishing looks like" onChange={(event) => setGoal(event.target.value)} />
           </Field>
           <Button type="submit" loading={create.isPending} disabled={!topic.trim()} className="justify-self-start">
             <Plus className="h-3.5 w-3.5" />
