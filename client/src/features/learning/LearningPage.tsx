@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap, Plus } from 'lucide-react';
+import { GraduationCap, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { learningApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { LearningRecord, LearningStatus } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
 
 const STATUSES: LearningStatus[] = ['queued', 'learning', 'paused', 'completed', 'dropped'];
 
@@ -22,7 +22,10 @@ export function LearningPage() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [topic, setTopic] = useState('');
   const [goal, setGoal] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const learning = useQuery({
     queryKey: ['learning', statusFilter],
@@ -34,18 +37,56 @@ export function LearningPage() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
+  // One form for both jobs. Status has its own control in the row because it appends to the
+  // topic's history; this form only rewrites the topic and its goal.
+  const clearForm = () => {
+    setEditingId(null);
+    setTopic('');
+    setGoal('');
+  };
+
   const create = useMutation({
     mutationFn: () =>
       learningApi.create({ topic: topic.trim(), status: 'queued', goal: goal.trim() ? goal.trim() : null }),
     onSuccess: () => {
-      setTopic('');
-      setGoal('');
+      clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that topic.'),
   });
+
+  const update = useMutation({
+    mutationFn: () =>
+      learningApi.update(editingId as string, { topic: topic.trim(), goal: goal.trim() ? goal.trim() : null }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that topic.'),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => learningApi.remove(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that topic.'),
+  });
+
+  const startEdit = (record: LearningRecord) => {
+    setEditingId(record._id);
+    setTopic(record.topic);
+    setGoal(record.goal ?? '');
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const changeStatus = useMutation({
     mutationFn: (input: { record: LearningRecord; status: LearningStatus }) =>
@@ -104,7 +145,7 @@ export function LearningPage() {
         <ul className="flex flex-col gap-2">
           {rows.map((record) => (
             <li key={record._id}>
-              <Card className="flex items-start gap-3">
+              <Card className="flex flex-wrap items-start gap-3">
                 <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -135,14 +176,44 @@ export function LearningPage() {
                     </option>
                   ))}
                 </select>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => startEdit(record)}
+                  aria-label={'Edit ' + record.topic}
+                  title="Edit this topic"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => setConfirmingId(record._id)}
+                  aria-label={'Delete ' + record.topic}
+                  title="Delete permanently"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+                {confirmingId === record._id ? (
+                  <div className="w-full">
+                    <ConfirmDelete
+                      what={record.topic}
+                      detail="It disappears from every screen, with its milestones and its status history."
+                      pending={remove.isPending}
+                      onConfirm={() => remove.mutate(record._id)}
+                      onCancel={() => setConfirmingId(null)}
+                    />
+                  </div>
+                ) : null}
               </Card>
             </li>
           ))}
         </ul>
       )}
 
-      <Card className="mt-6">
-        <h2 className="text-prose font-medium">Add a topic</h2>
+      <div ref={formRef}>
+      <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
+        <h2 className="text-prose font-medium">{editingId ? 'Edit topic' : 'Add a topic'}</h2>
         <form
           className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
           onSubmit={(event) => {
@@ -156,13 +227,22 @@ export function LearningPage() {
           <Field label="Goal">
             <Input value={goal} maxLength={1000} placeholder="What finishing looks like" onChange={(event) => setGoal(event.target.value)} />
           </Field>
-          <Button type="submit" loading={create.isPending} disabled={!topic.trim()} className="justify-self-start">
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </Button>
+          <div className="form-actions flex items-center gap-2 justify-self-start">
+            <Button type="submit" loading={create.isPending || update.isPending} disabled={!topic.trim()}>
+              {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+              {editingId ? 'Save' : 'Add'}
+            </Button>
+            {editingId ? (
+              <Button type="button" variant="subtle" onClick={clearForm}>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
         <p className="mt-2 text-data text-muted">The goal is what finishing looks like, in your own words.</p>
       </Card>
+      </div>
     </div>
   );
 }
