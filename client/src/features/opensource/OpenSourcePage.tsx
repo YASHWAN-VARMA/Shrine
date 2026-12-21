@@ -7,7 +7,7 @@ import type { Contribution, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const KINDS = ['issue-explored', 'issue-worked', 'pr-opened', 'pr-merged', 'mentor-interaction', 'other'] as const;
 const WINDOW_DAYS = 180;
@@ -208,7 +208,7 @@ export function OpenSourcePage() {
               </p>
             ) : (
               <form
-                className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.6fr_auto_auto_auto]"
+                className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_10rem_auto]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (title.trim()) record.mutate();
@@ -226,7 +226,7 @@ export function OpenSourcePage() {
                   <select
                     value={organisationId || (orgs[0] ? orgs[0]._id : '')}
                     onChange={(event) => setOrganisationId(event.target.value)}
-                    className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+                    className={selectClass + ' h-9 w-full text-prose'}
                   >
                     {orgs.map((organisation) => (
                       <option key={organisation._id} value={organisation._id}>
@@ -239,7 +239,7 @@ export function OpenSourcePage() {
                   <select
                     value={kind}
                     onChange={(event) => setKind(event.target.value as (typeof KINDS)[number])}
-                    className="h-9 rounded-control border border-line bg-surface px-2 text-prose text-ink"
+                    className={selectClass + ' h-9 w-full text-prose'}
                   >
                     {KINDS.map((option) => (
                       <option key={option} value={option}>
