@@ -23,13 +23,22 @@ function createApp() {
   app.disable('x-powered-by');
 
   app.use(helmet());
-  app.use(
-    cors({
-      origin: env.CLIENT_ORIGIN,
+  // A browser may call this API from the configured client origin, or from this same
+  // host when the built client is served here. Matching the request's own host keeps a
+  // deployment working when CLIENT_ORIGIN is stale or unset, and it never widens access
+  // beyond the origin the browser is already on.
+  const corsFor = (req) => {
+    const host = req.get('host');
+    const sameHost = (origin) =>
+      Boolean(host) && (origin === 'https://' + host || origin === 'http://' + host);
+    return {
+      origin: (origin, callback) =>
+        callback(null, !origin || origin === env.CLIENT_ORIGIN || sameHost(origin)),
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    })
-  );
+    };
+  };
+  app.use((req, res, next) => cors(corsFor(req))(req, res, next));
 
   // 1 MB is enough for any record this app writes; exports are responses, not requests.
   app.use(express.json({ limit: '1mb' }));
