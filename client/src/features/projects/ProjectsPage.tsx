@@ -7,7 +7,7 @@ import type { Project, ProjectStatus, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const STATUSES: ProjectStatus[] = ['ongoing', 'completed', 'paused', 'abandoned', 'archived'];
 
@@ -91,7 +91,7 @@ export function ProjectsPage() {
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+            className={selectClass + ' h-8 text-data'}
             aria-label="Filter by status"
           >
             <option value="">All statuses</option>
@@ -148,7 +148,7 @@ export function ProjectsPage() {
                   onChange={(event) =>
                     changeStatus.mutate({ project, status: event.target.value as ProjectStatus })
                   }
-                  className="h-8 rounded-control border border-line bg-surface px-2 text-data text-ink"
+                  className={selectClass + ' h-8 text-data'}
                   aria-label={'Status for ' + project.name}
                 >
                   {STATUSES.map((option) => (
@@ -172,7 +172,7 @@ export function ProjectsPage() {
       <Card className="mt-6">
         <h2 className="text-prose font-medium">Add a project</h2>
         <form
-          className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1.4fr]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim() && summary.trim()) create.mutate();
