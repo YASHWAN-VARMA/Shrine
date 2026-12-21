@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -39,6 +41,21 @@ function createApp() {
 
   app.use(globalLimiter);
   app.use(routes);
+
+  // When a built client is present this process serves it too, so the app and its API sit
+  // on one origin: no CORS preflights, and the refresh cookie is first-party rather than
+  // a third-party cookie a browser may refuse. The build's presence is the signal, not
+  // NODE_ENV: a host that built the client should serve it, and a development checkout
+  // without a build keeps the API-only behaviour.
+  const clientDir = path.resolve(__dirname, '../../client/dist');
+  if (fs.existsSync(path.join(clientDir, 'index.html'))) {
+    app.use(express.static(clientDir, { index: false, maxAge: '1h' }));
+    // Client-side routes get the app shell; API paths that reached this point are real
+    // 404s and stay JSON.
+    app.get(/^\/(?!api\/|public\/|health$).*/, (req, res) => {
+      res.sendFile(path.join(clientDir, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);
