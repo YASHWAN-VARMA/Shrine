@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trophy } from 'lucide-react';
+import { Pencil, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { cpApi, platformsApi } from '@/api/endpoints';
 import { ApiRequestError } from '@/api/client';
 import type { Visibility } from '@/api/types';
@@ -8,7 +8,7 @@ import { useToday } from '@/hooks/useToday';
 import { formatDay, percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { BarCard, LineCard } from '@/components/charts';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'unrated'] as const;
 const WINDOW_DAYS = 90;
@@ -19,7 +19,10 @@ export function CompetitivePage() {
   const [problemName, setProblemName] = useState('');
   const [platformId, setPlatformId] = useState('');
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('medium');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const from = todayKey ? shiftDay(todayKey, -(WINDOW_DAYS - 1)) : null;
 
@@ -42,6 +45,33 @@ export function CompetitivePage() {
   });
 
   const platforms = useQuery({ queryKey: ['platforms'], queryFn: () => platformsApi.list() });
+
+  // One form for both jobs. A problem stays on the platform it was recorded on: the server's
+  // edit accepts the name, difficulty, day and topics, not a new platform.
+  const clearForm = () => {
+    setEditingId(null);
+    setProblemName('');
+    setDifficulty('medium');
+  };
+
+  const remove = useMutation({
+    mutationFn: (id: string) => cpApi.removeProblem(id),
+    onSuccess: () => {
+      setConfirmingId(null);
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that problem.'),
+  });
+
+  const startEdit = (problem: { _id: string; problemName: string; difficulty: string | null }) => {
+    setEditingId(problem._id);
+    setProblemName(problem.problemName);
+    setDifficulty((problem.difficulty ?? 'unrated') as (typeof DIFFICULTIES)[number]);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const cpPlatforms = (platforms.data?.data ?? []).filter(
     (platform) => platform.module === 'cp' || platform.kind === 'competitive'
@@ -80,6 +110,21 @@ export function CompetitivePage() {
     },
     onError: (caught) =>
       setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that problem.'),
+  });
+
+  const update = useMutation({
+    mutationFn: () =>
+      cpApi.updateProblem(editingId as string, {
+        problemName: problemName.trim(),
+        difficulty,
+      }),
+    onSuccess: () => {
+      clearForm();
+      setError(null);
+      invalidate();
+    },
+    onError: (caught) =>
+      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that problem.'),
   });
 
   const data = stats.data;
@@ -173,7 +218,7 @@ export function CompetitivePage() {
               ) : (
                 <ul className="flex flex-col gap-2">
                   {(problems.data?.data ?? []).map((problem) => (
-                    <li key={problem._id} className="flex items-center justify-between gap-3">
+                    <li key={problem._id} className="flex flex-col gap-2">
                       <span className="min-w-0">
                         <span className="block truncate text-prose">{problem.problemName}</span>
                         <span className="text-data text-muted">
@@ -181,7 +226,36 @@ export function CompetitivePage() {
                           {problem.isRevisit ? ' · revisit' : ''}
                         </span>
                       </span>
-                      {problem.difficulty ? <Badge>{problem.difficulty}</Badge> : null}
+                      <span className="flex shrink-0 items-center gap-2">
+                        {problem.difficulty ? <Badge>{problem.difficulty}</Badge> : null}
+                        <Button
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => startEdit(problem)}
+                          aria-label={'Edit ' + problem.problemName}
+                          title="Edit this problem"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => setConfirmingId(problem._id)}
+                          aria-label={'Delete ' + problem.problemName}
+                          title="Delete permanently"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </span>
+                      {confirmingId === problem._id ? (
+                        <ConfirmDelete
+                          what={problem.problemName}
+                          detail="It disappears from every screen, and stops counting towards the problems and the difficulty chart."
+                          pending={remove.isPending}
+                          onConfirm={() => remove.mutate(problem._id)}
+                          onCancel={() => setConfirmingId(null)}
+                        />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -232,17 +306,20 @@ export function CompetitivePage() {
           </div>
 
           <Card>
-            <h2 className="text-prose font-medium">Record a problem</h2>
+            <h2 className="text-prose font-medium">{editingId ? 'Edit problem' : 'Record a problem'}</h2>
             {cpPlatforms.length === 0 ? (
               <p className="mt-2 text-data text-muted">
                 Add a competitive platform on the Platforms screen first; a problem belongs to one.
               </p>
             ) : (
+              <div ref={formRef}>
               <form
                 className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.4fr)_10rem_10rem_auto]"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (problemName.trim()) record.mutate();
+                  if (!problemName.trim()) return;
+                  if (editingId) update.mutate();
+                  else record.mutate();
                 }}
               >
                 <Field label="Problem">
@@ -257,6 +334,8 @@ export function CompetitivePage() {
                   <select
                     value={platformId || (cpPlatforms[0] ? cpPlatforms[0]._id : '')}
                     onChange={(event) => setPlatformId(event.target.value)}
+                    disabled={Boolean(editingId)}
+                    title={editingId ? 'A problem stays on the platform it was recorded on' : undefined}
                     className={selectClass + ' h-9 w-full text-prose'}
                   >
                     {cpPlatforms.map((platform) => (
@@ -279,11 +358,24 @@ export function CompetitivePage() {
                     ))}
                   </select>
                 </Field>
-                <Button type="submit" loading={record.isPending} disabled={!problemName.trim()} className="justify-self-start">
-                  <Plus className="h-3.5 w-3.5" />
-                  Record
-                </Button>
+                <div className="form-actions flex items-center gap-2 justify-self-start">
+                  <Button
+                    type="submit"
+                    loading={record.isPending || update.isPending}
+                    disabled={!problemName.trim()}
+                  >
+                    {editingId ? null : <Plus className="h-3.5 w-3.5" />}
+                    {editingId ? 'Save' : 'Record'}
+                  </Button>
+                  {editingId ? (
+                    <Button type="button" variant="subtle" onClick={clearForm}>
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </Button>
+                  ) : null}
+                </div>
               </form>
+              </div>
             )}
             <p className="mt-2 text-data text-muted">
               The same problem cannot be recorded twice on the same platform; a deliberate re-solve is its own record.
