@@ -7,7 +7,8 @@ import type { Goal, GoalStatus } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, DateInput, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const STATUSES: GoalStatus[] = ['active', 'paused', 'achieved', 'missed', 'abandoned'];
 
@@ -58,7 +59,7 @@ export function GoalsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that goal.'),
+      setError(describeError(caught, 'Could not create that goal.')),
   });
 
   // One form for both jobs. Status and progress keep their own controls in the row, because
@@ -77,7 +78,7 @@ export function GoalsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that goal.'),
+      setError(describeError(caught, 'Could not save that goal.')),
   });
 
   const remove = useMutation({
@@ -88,7 +89,7 @@ export function GoalsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that goal.'),
+      setError(describeError(caught, 'Could not delete that goal.')),
   });
 
   const startEdit = (goal: Goal) => {
@@ -116,7 +117,7 @@ export function GoalsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not add that progress.'),
+      setError(describeError(caught, 'Could not add that progress.')),
   });
 
   const changeStatus = useMutation({
@@ -126,7 +127,7 @@ export function GoalsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that status.'),
+      setError(describeError(caught, 'Could not change that status.')),
   });
 
   const rows = goals.data?.data ?? [];
@@ -142,7 +143,7 @@ export function GoalsPage() {
 
       {goals.isError ? (
         <ErrorState
-          message={goals.error instanceof ApiRequestError ? goals.error.message : 'Could not load goals.'}
+          message={describeError(goals.error, 'Could not load goals.')}
           onRetry={() => void goals.refetch()}
         />
       ) : null}
@@ -297,9 +298,9 @@ export function GoalsPage() {
               <Input value={unit} maxLength={24} placeholder="problems" onChange={(event) => setUnit(event.target.value)} />
             </Field>
           </div>
-          <div className="w-32">
-            <Field label="Due">
-              <Input value={dueOn} placeholder="2027-06-30" onChange={(event) => setDueOn(event.target.value)} />
+          <div className="w-40">
+            <Field label="Due" hint="Optional, leave it blank">
+              <DateInput value={dueOn} onChange={(event) => setDueOn(event.target.value)} />
             </Field>
           </div>
           <div className="form-actions flex items-center gap-2 justify-self-start">
