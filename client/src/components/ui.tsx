@@ -59,6 +59,23 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
   );
 }
 
+// A date is picked, never typed. The browser's own picker keeps the value in the
+// YYYY-MM-DD shape the API stores, so a stray word in a date box cannot reach the server,
+// and an empty picker sends nothing at all.
+export function DateInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      type="date"
+      {...rest}
+      className={clsx(
+        'h-9 w-full rounded-control border border-line bg-surface px-3 text-prose text-ink',
+        '[color-scheme:dark] focus:border-accent/60',
+        className
+      )}
+    />
+  );
+}
+
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
@@ -72,7 +89,17 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string | null;
+  children: ReactNode;
+}) {
   return (
     <label className="flex flex-col gap-1">
       {/* A fixed label height is what lets a row of fields line up: every control starts at
@@ -81,7 +108,11 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
         {label}
       </span>
       {children}
-      {hint ? <span className="text-data text-muted/80">{hint}</span> : null}
+      {error ? (
+        <span className="text-data text-danger">{error}</span>
+      ) : hint ? (
+        <span className="text-data text-muted/80">{hint}</span>
+      ) : null}
     </label>
   );
 }
