@@ -8,6 +8,7 @@ import { formatDay, percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Heatmap } from '@/components/charts';
 import { Badge, Button, Card, EmptyState, ErrorState, Metric, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const METRICS = [
   { value: 'activity', label: 'Activity' },
@@ -52,7 +53,7 @@ export function AnalyticsPage() {
     try {
       await downloadExport(types);
     } catch (caught) {
-      setDownloadError(caught instanceof ApiRequestError ? caught.message : 'The export failed.');
+      setDownloadError(describeError(caught, 'The export failed.'));
     } finally {
       setBusy(null);
     }
@@ -93,7 +94,7 @@ export function AnalyticsPage() {
         {heatmap.isError ? (
           <ErrorState
             message={
-              heatmap.error instanceof ApiRequestError ? heatmap.error.message : 'Could not load the heatmap.'
+              describeError(heatmap.error, 'Could not load the heatmap.')
             }
             onRetry={() => void heatmap.refetch()}
           />
@@ -122,7 +123,7 @@ export function AnalyticsPage() {
 
         {summary.isError ? (
           <ErrorState
-            message={summary.error instanceof ApiRequestError ? summary.error.message : 'Could not load the summary.'}
+            message={describeError(summary.error, 'Could not load the summary.')}
             onRetry={() => void summary.refetch()}
           />
         ) : null}
