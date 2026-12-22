@@ -7,7 +7,8 @@ import type { AchievementCategory, Visibility } from '@/api/types';
 import { useToday } from '@/hooks/useToday';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
-import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, DateInput, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const CATEGORIES: AchievementCategory[] = ['competitive', 'opensource', 'project', 'learning', 'skill', 'award', 'other'];
 export function AchievementsPage() {
@@ -15,6 +16,7 @@ export function AchievementsPage() {
   const { dayKey: todayKey } = useToday();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<AchievementCategory>('competitive');
+  const [day, setDay] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,18 +40,19 @@ export function AchievementsPage() {
     setEditingId(null);
     setTitle('');
     setCategory('competitive');
+    setDay('');
   };
 
   const create = useMutation({
     mutationFn: () =>
-      achievementsApi.create({ title: title.trim(), category, dayKey: todayKey as string }),
+      achievementsApi.create({ title: title.trim(), category, dayKey: day || (todayKey as string) }),
     onSuccess: () => {
       clearForm();
       setError(null);
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that achievement.'),
+      setError(describeError(caught, 'Could not record that achievement.')),
   });
 
   const update = useMutation({
@@ -60,7 +63,7 @@ export function AchievementsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that achievement.'),
+      setError(describeError(caught, 'Could not save that achievement.')),
   });
 
   const remove = useMutation({
@@ -71,7 +74,7 @@ export function AchievementsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that achievement.'),
+      setError(describeError(caught, 'Could not delete that achievement.')),
   });
 
   const startEdit = (achievement: { _id: string; title: string; category: AchievementCategory }) => {
@@ -89,7 +92,7 @@ export function AchievementsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'That milestone no longer holds.'),
+      setError(describeError(caught, 'That milestone no longer holds.')),
   });
 
   const setVisibility = useMutation({
@@ -100,7 +103,7 @@ export function AchievementsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+      setError(describeError(caught, 'Could not change visibility.')),
   });
 
   const rows = achievements.data?.data ?? [];
@@ -241,7 +244,7 @@ export function AchievementsPage() {
       <Card className={editingId ? 'mt-6 border-accent/60' : 'mt-6'}>
         <h2 className="text-prose font-medium">{editingId ? 'Edit achievement' : 'Record one by hand'}</h2>
         <form
-          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_auto]"
+          className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.6fr)_10rem_10rem_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (title.trim()) create.mutate();
@@ -254,6 +257,9 @@ export function AchievementsPage() {
               placeholder="Title of the achievement"
               onChange={(event) => setTitle(event.target.value)}
             />
+          </Field>
+          <Field label="Day" hint="Defaults to today">
+            <DateInput value={day} onChange={(event) => setDay(event.target.value)} />
           </Field>
           <Field label="Category">
             <select
