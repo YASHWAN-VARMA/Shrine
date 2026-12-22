@@ -8,6 +8,7 @@ import { formatDay, percent } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { BarCard, Heatmap } from '@/components/charts';
 import { Badge, Card, EmptyState, ErrorState, Metric, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const RANGES = [
   { value: 'today', label: 'Today' },
@@ -88,7 +89,7 @@ export function DashboardPage() {
       {dashboard.isError ? (
         <ErrorState
           message={
-            dashboard.error instanceof ApiRequestError ? dashboard.error.message : 'Could not load the dashboard.'
+            describeError(dashboard.error, 'Could not load the dashboard.')
           }
           onRetry={() => void dashboard.refetch()}
         />
