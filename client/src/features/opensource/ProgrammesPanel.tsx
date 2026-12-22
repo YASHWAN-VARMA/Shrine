@@ -421,7 +421,7 @@ export function ProgrammesPanel() {
                 <div className="mt-2">
                   {orgDraft && orgDraft.programmeId === programme._id ? (
                     <form
-                      className="grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_8rem_8rem_auto]"
+                      className="grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem_auto]"
                       onSubmit={(event) => {
                         event.preventDefault();
                         if (!(orgDraft as OrgDraft).name.trim()) return;
@@ -555,7 +555,7 @@ export function ProgrammesPanel() {
       <div ref={programmeFormRef} className="mt-4">
         <h3 className="text-prose font-medium">{editingProgrammeId ? 'Edit programme' : 'Add a programme'}</h3>
         <form
-          className="mt-2 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.4fr)_8rem_9rem_minmax(0,1.4fr)]"
+          className="mt-2 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.4fr)_10rem_10rem_minmax(0,1.4fr)]"
           onSubmit={(event) => {
             event.preventDefault();
             if (!programmeDraft.name.trim()) return;
