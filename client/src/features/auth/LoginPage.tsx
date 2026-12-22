@@ -5,6 +5,7 @@ import { authApi } from '@/api/endpoints';
 import { useAuth } from '@/store/auth';
 import { ApiRequestError } from '@/api/client';
 import { Button, Card, Field, Input } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 type Mode = 'signin' | 'register';
 
@@ -42,7 +43,7 @@ export function LoginPage() {
         await signIn(email.trim(), password);
       }
     } catch (caught) {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not continue.');
+      setError(describeError(caught, 'Could not continue.'));
     } finally {
       setBusy(false);
     }
