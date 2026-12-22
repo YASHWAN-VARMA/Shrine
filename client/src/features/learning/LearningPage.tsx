@@ -7,6 +7,7 @@ import type { LearningRecord, LearningStatus } from '@/api/types';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const STATUSES: LearningStatus[] = ['queued', 'learning', 'paused', 'completed', 'dropped'];
 
@@ -54,7 +55,7 @@ export function LearningPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that topic.'),
+      setError(describeError(caught, 'Could not create that topic.')),
   });
 
   const update = useMutation({
@@ -66,7 +67,7 @@ export function LearningPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that topic.'),
+      setError(describeError(caught, 'Could not save that topic.')),
   });
 
   const remove = useMutation({
@@ -77,7 +78,7 @@ export function LearningPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that topic.'),
+      setError(describeError(caught, 'Could not delete that topic.')),
   });
 
   const startEdit = (record: LearningRecord) => {
@@ -96,7 +97,7 @@ export function LearningPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that status.'),
+      setError(describeError(caught, 'Could not change that status.')),
   });
 
   const rows = learning.data?.data ?? [];
@@ -127,7 +128,7 @@ export function LearningPage() {
 
       {learning.isError ? (
         <ErrorState
-          message={learning.error instanceof ApiRequestError ? learning.error.message : 'Could not load learning.'}
+          message={describeError(learning.error, 'Could not load learning.')}
           onRetry={() => void learning.refetch()}
         />
       ) : null}
