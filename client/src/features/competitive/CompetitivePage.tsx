@@ -8,7 +8,8 @@ import { useToday } from '@/hooks/useToday';
 import { formatDay, percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { BarCard, LineCard } from '@/components/charts';
-import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, DateInput, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'unrated'] as const;
 const WINDOW_DAYS = 90;
@@ -19,6 +20,7 @@ export function CompetitivePage() {
   const [problemName, setProblemName] = useState('');
   const [platformId, setPlatformId] = useState('');
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('medium');
+  const [solvedOn, setSolvedOn] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function CompetitivePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that problem.'),
+      setError(describeError(caught, 'Could not delete that problem.')),
   });
 
   const startEdit = (problem: { _id: string; problemName: string; difficulty: string | null }) => {
@@ -85,7 +87,7 @@ export function CompetitivePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+      setError(describeError(caught, 'Could not change visibility.')),
   });
 
   const invalidate = () => {
@@ -101,7 +103,7 @@ export function CompetitivePage() {
         platformId: platformId || (cpPlatforms[0] ? cpPlatforms[0]._id : ''),
         problemName: problemName.trim(),
         difficulty,
-        solvedOn: todayKey as string,
+        solvedOn: solvedOn || (todayKey as string),
       }),
     onSuccess: () => {
       setProblemName('');
@@ -109,7 +111,7 @@ export function CompetitivePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that problem.'),
+      setError(describeError(caught, 'Could not record that problem.')),
   });
 
   const update = useMutation({
@@ -124,7 +126,7 @@ export function CompetitivePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that problem.'),
+      setError(describeError(caught, 'Could not save that problem.')),
   });
 
   const data = stats.data;
@@ -140,7 +142,7 @@ export function CompetitivePage() {
 
       {stats.isError ? (
         <ErrorState
-          message={stats.error instanceof ApiRequestError ? stats.error.message : 'Could not load the stats.'}
+          message={describeError(stats.error, 'Could not load the stats.')}
           onRetry={() => void stats.refetch()}
         />
       ) : null}
@@ -314,7 +316,7 @@ export function CompetitivePage() {
             ) : (
               <div ref={formRef}>
               <form
-                className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.4fr)_10rem_10rem_auto]"
+                className="mt-3 grid grid-cols-1 form-row gap-3 sm:grid-cols-[minmax(0,1.4fr)_10rem_10rem_10rem_auto]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!problemName.trim()) return;
@@ -344,6 +346,9 @@ export function CompetitivePage() {
                       </option>
                     ))}
                   </select>
+                </Field>
+                <Field label="Solved on" hint="Defaults to today">
+                  <DateInput value={solvedOn} onChange={(event) => setSolvedOn(event.target.value)} />
                 </Field>
                 <Field label="Difficulty">
                   <select
