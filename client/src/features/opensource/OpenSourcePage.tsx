@@ -8,7 +8,8 @@ import { useToday } from '@/hooks/useToday';
 import { count, formatDay, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { ProgrammesPanel } from './ProgrammesPanel';
-import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDelete, DateInput, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const KINDS = ['issue-explored', 'issue-worked', 'pr-opened', 'pr-merged', 'mentor-interaction', 'other'] as const;
 const WINDOW_DAYS = 180;
@@ -21,6 +22,7 @@ export function OpenSourcePage() {
   const [title, setTitle] = useState('');
   const [organisationId, setOrganisationId] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]>('pr-opened');
+  const [day, setDay] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function OpenSourcePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+      setError(describeError(caught, 'Could not change visibility.')),
   });
 
   const invalidate = () => {
@@ -66,6 +68,7 @@ export function OpenSourcePage() {
     setEditingId(null);
     setTitle('');
     setKind('pr-opened');
+    setDay('');
   };
 
   const remove = useMutation({
@@ -76,7 +79,7 @@ export function OpenSourcePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that contribution.'),
+      setError(describeError(caught, 'Could not delete that contribution.')),
   });
 
   const startEdit = (contribution: { _id: string; title: string; kind: string }) => {
@@ -95,7 +98,7 @@ export function OpenSourcePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that contribution.'),
+      setError(describeError(caught, 'Could not save that contribution.')),
   });
 
   const record = useMutation({
@@ -104,7 +107,7 @@ export function OpenSourcePage() {
         organisationId: organisationId || ((organisations.data?.data ?? [])[0]?._id as string),
         kind,
         title: title.trim(),
-        dayKey: todayKey as string,
+        dayKey: day || (todayKey as string),
       }),
     onSuccess: () => {
       setTitle('');
@@ -112,7 +115,7 @@ export function OpenSourcePage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that contribution.'),
+      setError(describeError(caught, 'Could not record that contribution.')),
   });
 
   const orgs = organisations.data?.data ?? [];
@@ -132,7 +135,7 @@ export function OpenSourcePage() {
 
       {stats.isError ? (
         <ErrorState
-          message={stats.error instanceof ApiRequestError ? stats.error.message : 'Could not load the stats.'}
+          message={describeError(stats.error, 'Could not load the stats.')}
           onRetry={() => void stats.refetch()}
         />
       ) : null}
@@ -308,6 +311,9 @@ export function OpenSourcePage() {
                       </option>
                     ))}
                   </select>
+                </Field>
+                <Field label="Day" hint="Defaults to today">
+                  <DateInput value={day} onChange={(event) => setDay(event.target.value)} />
                 </Field>
                 <Field label="Kind">
                   <select
