@@ -7,6 +7,7 @@ import { useAuth } from '@/store/auth';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -68,7 +69,7 @@ export function SettingsPage() {
       void queryClient.invalidateQueries({ queryKey: ['auth'] });
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save the profile.'),
+      setError(describeError(caught, 'Could not save the profile.')),
   });
 
   const changePassword = useMutation({
@@ -80,7 +81,7 @@ export function SettingsPage() {
       setNotice('Password changed. Every other device was signed out.');
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change the password.'),
+      setError(describeError(caught, 'Could not change the password.')),
   });
 
   const revoke = useMutation({
@@ -90,7 +91,7 @@ export function SettingsPage() {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] });
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not sign that device out.'),
+      setError(describeError(caught, 'Could not sign that device out.')),
   });
 
   return (
@@ -221,7 +222,7 @@ export function SettingsPage() {
         </div>
         {sessions.isError ? (
           <ErrorState
-            message={sessions.error instanceof ApiRequestError ? sessions.error.message : 'Could not load sessions.'}
+            message={describeError(sessions.error, 'Could not load sessions.')}
             onRetry={() => void sessions.refetch()}
           />
         ) : null}
