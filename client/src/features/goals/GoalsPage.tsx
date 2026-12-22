@@ -298,7 +298,7 @@ export function GoalsPage() {
               <Input value={unit} maxLength={24} placeholder="problems" onChange={(event) => setUnit(event.target.value)} />
             </Field>
           </div>
-          <div className="w-40">
+          <div className="w-40 shrink-0">
             <Field label="Due" hint="Optional, leave it blank">
               <DateInput value={dueOn} onChange={(event) => setDueOn(event.target.value)} />
             </Field>
