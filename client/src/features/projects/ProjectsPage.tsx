@@ -8,6 +8,7 @@ import { useToday } from '@/hooks/useToday';
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const STATUSES: ProjectStatus[] = ['ongoing', 'completed', 'paused', 'abandoned', 'archived'];
 
@@ -45,7 +46,7 @@ export function ProjectsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+      setError(describeError(caught, 'Could not change visibility.')),
   });
 
   // One form for both jobs. Status and visibility keep their own row controls: status
@@ -75,7 +76,7 @@ export function ProjectsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that project.'),
+      setError(describeError(caught, 'Could not save that project.')),
   });
 
   const remove = useMutation({
@@ -86,7 +87,7 @@ export function ProjectsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that project.'),
+      setError(describeError(caught, 'Could not delete that project.')),
   });
 
   const startEdit = (project: Project) => {
@@ -120,7 +121,7 @@ export function ProjectsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that project.'),
+      setError(describeError(caught, 'Could not create that project.')),
   });
 
   const changeStatus = useMutation({
@@ -131,7 +132,7 @@ export function ProjectsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that status.'),
+      setError(describeError(caught, 'Could not change that status.')),
   });
 
   const rows = projects.data?.data ?? [];
@@ -162,7 +163,7 @@ export function ProjectsPage() {
 
       {projects.isError ? (
         <ErrorState
-          message={projects.error instanceof ApiRequestError ? projects.error.message : 'Could not load projects.'}
+          message={describeError(projects.error, 'Could not load projects.')}
           onRetry={() => void projects.refetch()}
         />
       ) : null}
