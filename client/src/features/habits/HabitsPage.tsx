@@ -8,6 +8,7 @@ import { useToday } from '@/hooks/useToday';
 import { percent, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Metric, selectClass, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const CATEGORIES: HabitCategory[] = ['routine', 'health', 'learning', 'practice', 'competition', 'custom'];
 const FREQUENCIES: HabitFrequencyType[] = ['daily', 'weekly', 'occasional'];
@@ -58,7 +59,7 @@ export function HabitsPage() {
       invalidate();
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not record that.');
+      setError(describeError(caught, 'Could not record that.'));
     },
   });
 
@@ -79,7 +80,7 @@ export function HabitsPage() {
       invalidate();
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that habit.');
+      setError(describeError(caught, 'Could not create that habit.'));
     },
   });
 
@@ -92,7 +93,7 @@ export function HabitsPage() {
       invalidate();
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that habit.');
+      setError(describeError(caught, 'Could not save that habit.'));
     },
   });
 
@@ -104,7 +105,7 @@ export function HabitsPage() {
       invalidate();
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that habit.');
+      setError(describeError(caught, 'Could not delete that habit.'));
     },
   });
 
@@ -149,7 +150,7 @@ export function HabitsPage() {
 
       {habits.isError ? (
         <ErrorState
-          message={habits.error instanceof ApiRequestError ? habits.error.message : 'Could not load habits.'}
+          message={describeError(habits.error, 'Could not load habits.')}
           onRetry={() => void habits.refetch()}
         />
       ) : null}
