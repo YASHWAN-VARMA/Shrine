@@ -7,6 +7,7 @@ import type { Platform } from '@/api/types';
 import { formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const KINDS = ['competitive', 'developer', 'opensource', 'learning', 'custom'] as const;
 const MODULES = ['activity', 'cp', 'github', 'opensource'] as const;
@@ -53,7 +54,7 @@ export function PlatformsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that platform.'),
+      setError(describeError(caught, 'Could not create that platform.')),
   });
 
   const update = useMutation({
@@ -70,7 +71,7 @@ export function PlatformsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that platform.'),
+      setError(describeError(caught, 'Could not save that platform.')),
   });
 
   const toggleArchive = useMutation({
@@ -81,7 +82,7 @@ export function PlatformsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that platform.'),
+      setError(describeError(caught, 'Could not change that platform.')),
   });
 
   const startEdit = (platform: Platform) => {
@@ -103,7 +104,7 @@ export function PlatformsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that platform.'),
+      setError(describeError(caught, 'Could not delete that platform.')),
   });
 
   const rows = platforms.data?.data ?? [];
@@ -119,7 +120,7 @@ export function PlatformsPage() {
 
       {platforms.isError ? (
         <ErrorState
-          message={platforms.error instanceof ApiRequestError ? platforms.error.message : 'Could not load platforms.'}
+          message={describeError(platforms.error, 'Could not load platforms.')}
           onRetry={() => void platforms.refetch()}
         />
       ) : null}
