@@ -7,6 +7,7 @@ import type { Skill, SkillCategory, SkillStatus, Visibility } from '@/api/types'
 import { count, formatDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, selectClass, Spinner, VisibilitySelect } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 const CATEGORIES: SkillCategory[] = [
   'language',
@@ -68,7 +69,7 @@ export function SkillsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change visibility.'),
+      setError(describeError(caught, 'Could not change visibility.')),
   });
 
   // One form for both jobs. Editing keeps the skill's id and its status history; only the
@@ -88,7 +89,7 @@ export function SkillsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not create that skill.'),
+      setError(describeError(caught, 'Could not create that skill.')),
   });
 
   const update = useMutation({
@@ -99,7 +100,7 @@ export function SkillsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save that skill.'),
+      setError(describeError(caught, 'Could not save that skill.')),
   });
 
   const remove = useMutation({
@@ -110,7 +111,7 @@ export function SkillsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete that skill.'),
+      setError(describeError(caught, 'Could not delete that skill.')),
   });
 
   const startEdit = (skill: Skill) => {
@@ -130,7 +131,7 @@ export function SkillsPage() {
       invalidate();
     },
     onError: (caught) =>
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not change that status.'),
+      setError(describeError(caught, 'Could not change that status.')),
   });
 
   const rows = skills.data?.data ?? [];
@@ -176,7 +177,7 @@ export function SkillsPage() {
 
       {skills.isError ? (
         <ErrorState
-          message={skills.error instanceof ApiRequestError ? skills.error.message : 'Could not load skills.'}
+          message={describeError(skills.error, 'Could not load skills.')}
           onRetry={() => void skills.refetch()}
         />
       ) : null}
