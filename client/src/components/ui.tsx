@@ -111,7 +111,7 @@ export function Field({
       {error ? (
         <span className="text-data text-danger">{error}</span>
       ) : hint ? (
-        <span className="text-data text-muted/80">{hint}</span>
+        <span className="whitespace-nowrap text-data text-muted/80">{hint}</span>
       ) : null}
     </label>
   );
