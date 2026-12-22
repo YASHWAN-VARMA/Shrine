@@ -8,6 +8,7 @@ import { useToday } from '@/hooks/useToday';
 import { formatClock, relativeDayLabel, shiftDay } from '@/lib/dates';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, ConfirmDelete, EmptyState, ErrorState, Field, Input, Spinner, Textarea } from '@/components/ui';
+import { describeError } from '@/lib/formErrors';
 
 interface Draft {
   title: string;
@@ -144,7 +145,7 @@ export function JournalPage() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not delete this day.');
+      setError(describeError(caught, 'Could not delete this day.'));
     },
   });
 
@@ -157,7 +158,7 @@ export function JournalPage() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (caught) => {
-      setError(caught instanceof ApiRequestError ? caught.message : 'Could not save this day.');
+      setError(describeError(caught, 'Could not save this day.'));
     },
   });
 
@@ -237,7 +238,7 @@ export function JournalPage() {
 
       {journal.isError ? (
         <ErrorState
-          message={journal.error instanceof ApiRequestError ? journal.error.message : 'Could not load this day.'}
+          message={describeError(journal.error, 'Could not load this day.')}
           onRetry={() => void journal.refetch()}
         />
       ) : null}
