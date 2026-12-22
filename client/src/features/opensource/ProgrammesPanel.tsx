@@ -14,10 +14,12 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  DateInput,
   Input,
   Textarea,
   selectClass,
 } from '@/components/ui';
+import { describeError, fieldMessage } from '@/lib/formErrors';
 
 // The pipeline, in the order an application actually moves. The same list drives the
 // inline control in each organisation row and the status field in the form.
@@ -87,7 +89,7 @@ const orNull = (value: string) => (value.trim() ? value.trim() : null);
 
 export function ProgrammesPanel() {
   const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const [programmeDraft, setProgrammeDraft] = useState<ProgrammeDraft>(EMPTY_PROGRAMME);
   const [editingProgrammeId, setEditingProgrammeId] = useState<string | null>(null);
@@ -107,8 +109,7 @@ export function ProgrammesPanel() {
     void queryClient.invalidateQueries({ queryKey: ['os-contributions'] });
   };
 
-  const fail = (caught: unknown, fallback: string) =>
-    setError(caught instanceof ApiRequestError ? caught.message : fallback);
+  const fail = (caught: unknown) => setError(caught);
 
   // ---- programmes ------------------------------------------------------------
   const clearProgrammeForm = () => {
@@ -131,7 +132,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not create that programme.'),
+    onError: (caught) => fail(caught),
   });
 
   const updateProgramme = useMutation({
@@ -149,7 +150,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not save that programme.'),
+    onError: (caught) => fail(caught),
   });
 
   const removeProgramme = useMutation({
@@ -159,7 +160,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not delete that programme.'),
+    onError: (caught) => fail(caught),
   });
 
   const startEditProgramme = (programme: Programme) => {
@@ -212,7 +213,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not add that organisation.'),
+    onError: (caught) => fail(caught),
   });
 
   const updateOrg = useMutation({
@@ -222,7 +223,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not save that organisation.'),
+    onError: (caught) => fail(caught),
   });
 
   // The pipeline move: one select in the row, no form to open.
@@ -233,7 +234,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not move that organisation.'),
+    onError: (caught) => fail(caught),
   });
 
   const removeOrg = useMutation({
@@ -243,7 +244,7 @@ export function ProgrammesPanel() {
       setError(null);
       invalidate();
     },
-    onError: (caught) => fail(caught, 'Could not delete that organisation.'),
+    onError: (caught) => fail(caught),
   });
 
   const startEditOrg = (org: Organisation) => {
@@ -275,7 +276,11 @@ export function ProgrammesPanel() {
         same organisation under two programmes is two records, and that is what keeps an old rejection honest.
       </p>
 
-      {error ? <div className="mb-3 mt-3"><ErrorState message={error} /></div> : null}
+      {error ? (
+        <div className="mb-3 mt-3">
+          <ErrorState message={describeError(error, 'Could not save that just now.')} />
+        </div>
+      ) : null}
 
       {programmes.isLoading ? null : programmeRows.length === 0 ? (
         <div className="mt-3">
@@ -444,17 +449,23 @@ export function ProgrammesPanel() {
                           ))}
                         </select>
                       </Field>
-                      <Field label="Applied">
-                        <Input
+                      <Field
+                        label="Applied"
+                        hint="Optional, leave it blank"
+                        error={fieldMessage(error, 'appliedOn')}
+                      >
+                        <DateInput
                           value={orgDraft.appliedOn}
-                          placeholder="2026-03-01"
                           onChange={(event) => setOrgDraft({ ...orgDraft, appliedOn: event.target.value })}
                         />
                       </Field>
-                      <Field label="Result">
-                        <Input
+                      <Field
+                        label="Result"
+                        hint="Optional, leave it blank"
+                        error={fieldMessage(error, 'resultOn')}
+                      >
+                        <DateInput
                           value={orgDraft.resultOn}
-                          placeholder="2026-05-04"
                           onChange={(event) => setOrgDraft({ ...orgDraft, resultOn: event.target.value })}
                         />
                       </Field>
@@ -586,17 +597,23 @@ export function ProgrammesPanel() {
               onChange={(event) => setProgrammeDraft({ ...programmeDraft, url: event.target.value })}
             />
           </Field>
-          <Field label="Opens">
-            <Input
+          <Field
+            label="Opens"
+            hint="Optional, leave it blank"
+            error={fieldMessage(error, 'applicationOpensOn')}
+          >
+            <DateInput
               value={programmeDraft.opens}
-              placeholder="2027-03-01"
               onChange={(event) => setProgrammeDraft({ ...programmeDraft, opens: event.target.value })}
             />
           </Field>
-          <Field label="Closes">
-            <Input
+          <Field
+            label="Closes"
+            hint="Optional, leave it blank"
+            error={fieldMessage(error, 'applicationClosesOn')}
+          >
+            <DateInput
               value={programmeDraft.closes}
-              placeholder="2027-04-02"
               onChange={(event) => setProgrammeDraft({ ...programmeDraft, closes: event.target.value })}
             />
           </Field>
